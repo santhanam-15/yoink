@@ -1,499 +1,327 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flux — Media Downloader</title>
-  <link rel="stylesheet" href="assets/css/themes.css" />
-  <link rel="stylesheet" href="assets/css/layout.css" />
-  <link rel="stylesheet" href="assets/css/components.css" />
-  <link rel="stylesheet" href="assets/css/main.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux — Media Downloader</title>
+<style>
+:root{color-scheme:dark;--bg:#17191d;--bar:#1e2125;--card:#23262b;--inset:#1a1d21;--line:#32363d;--text:#e9ecf0;--mut:#9aa1ac;--acc:#3ecf6e;--ink:#04200f;--soft:#1f3a2a;--accl:#2f7a4c;--red:#ff7b7b;--reds:#3d2226;--amb:#f2c56b;--ambs:#3a3220;--blu:#7aa7ff;--blus:#22304d}
+:root[data-theme=light]{color-scheme:light;--bg:#f1f3f5;--bar:#fff;--card:#fff;--inset:#f6f7f9;--line:#dfe2e7;--text:#1b1f27;--mut:#5d6675;--acc:#1c9c4e;--ink:#fff;--soft:#e3f5ea;--accl:#9fd7b5;--red:#c9343f;--reds:#fbe4e6;--amb:#94650a;--ambs:#faefd2;--blu:#2f5fd0;--blus:#e6eeff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+input,select{font:inherit;color:inherit;user-select:text}button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100vh}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bar);border-bottom:1px solid var(--line);-webkit-app-region:drag}
+.bar>*{-webkit-app-region:no-drag}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--inset);border-radius:6px;padding:6px 13px;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{border-color:var(--accl);background:var(--soft)}.btn:disabled{opacity:.45;pointer-events:none}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--ink);font-weight:650;padding:8px 16px}.btn.pri:hover{filter:brightness(1.08)}
+.btn.g{background:none;border-color:transparent}.btn.g:hover{background:var(--soft)}.btn.sm{padding:3px 10px;font-size:12px}.btn.sq{padding:7px 8px}
+.inp,select.inp{background:var(--inset);border:1px solid var(--line);border-bottom-color:var(--mut);border-radius:6px;padding:7px 10px;outline:none;min-width:0;width:100%}
+.inp:focus{border-color:var(--acc);border-bottom-width:2px;padding-bottom:6px}
+.fw{position:relative;display:flex;align-items:center;flex:1;max-width:560px}.fw svg{position:absolute;left:10px;color:var(--mut)}.fw .inp{padding-left:32px}
+.srch{width:200px}
+.sp{flex:1}
+.tog{position:relative;width:38px;height:21px;flex:none;display:inline-block}.tog input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.tog i{position:absolute;inset:0;border-radius:11px;border:1px solid var(--mut);transition:.15s}
+.tog i:before{content:"";position:absolute;left:4px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--mut);transition:.15s}
+.tog input:checked+i{background:var(--acc);border-color:var(--acc)}.tog input:checked+i:before{background:var(--ink);transform:translateX(17px)}
+.tog input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}
+.smart{display:flex;align-items:center;gap:8px}
+.pill{border:1px solid var(--line);background:var(--inset);border-radius:14px;padding:3px 12px;font-size:12px;color:var(--mut)}.pill:hover{border-color:var(--accl)}
+.pill.on{color:var(--acc);border-color:var(--accl);background:var(--soft)}
+.tabs{display:flex;gap:4px;padding:0 16px;background:var(--bar);border-bottom:1px solid var(--line)}
+.tab{position:relative;border:0;background:none;color:var(--mut);padding:10px 14px;font-weight:500}.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);font-weight:650}.tab.on:after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--acc)}
+.badge{margin-left:6px;background:var(--acc);color:var(--ink);border-radius:9px;padding:0 6px;font-size:11px;font-weight:700}.badge:empty{display:none}
+.ban{background:var(--ambs);color:var(--amb);padding:8px 16px;font-weight:500;border-bottom:1px solid var(--line)}
+main{flex:1;overflow:auto;padding:14px 16px;scrollbar-gutter:stable}
+.view{display:none;max-width:1100px;margin:auto}.view.on{display:block}
+.tools{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--inset)}
+.seg button{border:0;background:none;color:var(--mut);padding:3px 12px;border-radius:5px;font-size:12px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 2px #0003}
+.list{display:grid;gap:8px}
+.job{display:grid;grid-template-columns:96px minmax(0,1fr) auto auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.th{height:54px;border-radius:7px;display:grid;place-items:center;color:#fff;position:relative;overflow:hidden}.th svg{width:22px;height:22px;opacity:.9}
+.th small{position:absolute;right:4px;bottom:3px;background:#000a;color:#fff;border-radius:3px;padding:0 4px;font-size:10px}
+.jm{min-width:0}.jm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub,.dyn{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pb{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 4px}
+.pb i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left;transform:scaleX(0);transition:transform .25s linear;will-change:transform}
+.job.f .pb i{background:var(--red)}.job.p .pb i{background:var(--amb)}.job.w .pb i{background:var(--mut)}
+.st{font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px;background:var(--blus);color:var(--blu);white-space:nowrap}
+.st.d{background:var(--soft);color:var(--acc)}.st.p,.st.w{background:var(--ambs);color:var(--amb)}.st.f{background:var(--reds);color:var(--red)}
+.ja{display:flex;gap:4px}
+.empty{text-align:center;color:var(--mut);padding:44px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--inset)}.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;align-items:center;gap:10px}.sb{justify-content:space-between}.wrap{flex-wrap:wrap}
+.fld{display:grid;gap:5px;min-width:0}.fld>label,.lbl{font-size:12px;color:var(--mut)}
+.mut{color:var(--mut)}.sm{font-size:12px}
+.stat{display:flex;gap:18px;padding:6px 16px;background:var(--bar);border-top:1px solid var(--line);color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--amb);display:inline-block;margin-right:6px}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:20}
+.dlg{width:min(660px,100%);max-height:94vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 60px #0009}
+.dh{display:flex;gap:14px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}.dh .th{width:104px;height:60px;flex:none}
+.dh h3{margin:0;font-size:15px;line-height:1.3}
+.db{padding:16px 18px;overflow:auto;display:grid;gap:14px}
+.df{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line);align-items:center}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.tile{position:relative;text-align:left;border:1px solid var(--line);background:var(--inset);border-radius:8px;padding:8px 11px}.tile:hover{border-color:var(--accl)}
+.tile[aria-checked=true]{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.tile b{display:block;font-size:14px}.tile small{color:var(--mut);font-variant-numeric:tabular-nums}
+.tag{position:absolute;top:7px;right:7px;font-size:10px;font-weight:700;color:var(--acc)}
+.item{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);background:var(--inset);border-radius:7px}
+.item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item small{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.item input,#plAll{accent-color:var(--acc);width:15px;height:15px}
+.sk{display:inline-block;width:44px;height:8px;border-radius:4px;background:var(--line);animation:pu 1.2s infinite;vertical-align:middle}@keyframes pu{50%{opacity:.4}}
+.sum{font-variant-numeric:tabular-nums;color:var(--mut)}.sum.warn{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;border:1px solid var(--line);background:var(--inset);border-radius:14px;padding:2px 11px;cursor:pointer;font-size:12px}
+.chip:has(input:checked){border-color:var(--acc);background:var(--soft)}.chip input{position:absolute;opacity:0;pointer-events:none}.chip:has(input:focus-visible){outline:2px solid var(--acc)}
+.note{padding:9px 12px;border-radius:8px;background:var(--soft);font-size:12px}
+.toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,12px);display:flex;gap:14px;align-items:center;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;box-shadow:0 8px 28px #0007;opacity:0;pointer-events:none;transition:.2s;z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast button{border:0;background:none;color:#2f9e5a;font-weight:700;padding:0}
+.drop{position:fixed;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:#0008;display:none;place-items:center;font-size:18px;color:#fff;z-index:25;pointer-events:none}.drop.on{display:grid}
+kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--inset)}
+@media(max-width:820px){.srch{display:none}.job{grid-template-columns:72px minmax(0,1fr) auto}.job .st{display:none}.g2{grid-template-columns:1fr}.smart .pill{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div>
-        <div class="brand">
-          <div class="brand-mark">F</div>
-          <div class="brand-text">
-            <h1>Flux</h1>
-            <span>Media Downloader</span>
-          </div>
-        </div>
-        <nav class="nav-list" aria-label="Primary Navigation">
-          <button class="nav-item active" data-nav="downloads">
-            <span>Downloads</span>
-            <span class="nav-badge hidden" id="nav-queue-badge">0</span>
-          </button>
-          <button class="nav-item" data-nav="playlists">
-            <span>Playlists</span>
-          </button>
-          <button class="nav-item" data-nav="library">
-            <span>Library</span>
-          </button>
-          <button class="nav-item" data-nav="convert">
-            <span>Convert</span>
-          </button>
-          <button class="nav-item" data-nav="settings">
-            <span>Settings</span>
-          </button>
-        </nav>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="toggle-row">
-          <span class="muted" style="font-size:12px;">Theme</span>
-          <button class="btn btn-sm" id="theme-toggle-btn" title="Switch dark/light theme">Dark</button>
-        </div>
-        <div class="pill" id="sidebar-engine-pill">
-          <span class="status-dot"></span>
-          <span id="sidebar-engine-text">Checking engines...</span>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Main Workspace -->
-    <main class="main-content">
-      <!-- 1. DOWNLOADS -->
-      <section class="view-section active" id="view-downloads">
-        <div class="view-header">
-          <div>
-            <h2>Downloads</h2>
-            <p>Inspect a media URL, choose quality and subtitles, and queue or download immediately.</p>
-          </div>
-          <span class="pill">Ctrl + L to focus URL</span>
-        </div>
-
-        <div class="downloads-grid">
-          <div class="downloads-main">
-            <!-- URL Input -->
-            <div class="card" id="url-drop-zone">
-              <div class="card-title">
-                <span>Media URL</span>
-                <span class="muted" style="font-weight:400;font-size:11.5px;">Drop a link here or paste</span>
-              </div>
-              <div class="input-row">
-                <input
-                  type="url"
-                  id="media-url-input"
-                  class="text-input"
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  autocomplete="off"
-                />
-                <button class="btn" id="paste-url-btn" type="button">Paste</button>
-                <button class="btn btn-primary" id="inspect-url-btn" type="button">Inspect link</button>
-              </div>
-            </div>
-
-            <!-- Media Preview -->
-            <div class="card" id="media-preview-card">
-              <div class="media-preview">
-                <div class="media-thumb" id="media-thumb-box">
-                  <span>No media</span>
-                </div>
-                <div class="media-meta">
-                  <h3 id="media-title">Enter a URL and click Inspect link</h3>
-                  <div class="media-meta-sub" id="media-meta-sub">
-                    <span>Source metadata will appear here</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Format & Quality Selection -->
-            <div class="card">
-              <div class="card-title">
-                <span>Format &amp; Quality</span>
-                <div class="segmented" role="tablist" aria-label="Media type">
-                  <button class="segmented-btn active" data-media-mode="video" type="button">Video</button>
-                  <button class="segmented-btn" data-media-mode="audio" type="button">Audio only</button>
-                </div>
-              </div>
-              <div class="quality-grid" id="quality-tiles-container">
-                <div class="empty-state" style="grid-column:1/-1;padding:14px;">
-                  Inspect a media link to load available formats.
-                </div>
-              </div>
-            </div>
-
-            <!-- Subtitles & Save Location -->
-            <div class="card">
-              <div class="form-grid-2">
-                <div>
-                  <div class="card-title" style="margin-bottom:8px;">
-                    <span>Subtitles</span>
-                    <select id="subtitle-mode-select" class="select-input" style="width:185px;height:28px;" title="Subtitle download mode">
-                      <option value="off">Off</option>
-                      <option value="separate">Download separately</option>
-                      <option value="embed">Download with a video</option>
-                    </select>
-                  </div>
-                  <div class="form-grid-2" id="subtitle-controls">
-                    <div>
-                      <label class="field-label" for="subtitle-lang-select">Language</label>
-                      <select id="subtitle-lang-select" class="select-input">
-                        <option value="all">All languages</option>
-                        <option value="en">English</option>
-                        <option value="ta">Tamil</option>
-                        <option value="hi">Hindi</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label class="field-label" for="subtitle-type-select">Subtitle type</label>
-                      <select id="subtitle-type-select" class="select-input">
-                        <option value="both">Manual + auto-generated</option>
-                        <option value="manual">Manual only</option>
-                        <option value="auto">Auto-generated only</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="muted mt-8" id="subtitle-availability-note" style="font-size:11.5px;">
-                    Subtitle availability is checked during link inspection.
-                  </div>
-                </div>
-
-                <div>
-                  <div class="card-title" style="margin-bottom:8px;">
-                    <span>Save location</span>
-                  </div>
-                  <label class="field-label" for="save-path-input">Save to</label>
-                  <div class="input-row">
-                    <input type="text" id="save-path-input" class="text-input" placeholder="Select folder..." />
-                    <button class="btn" id="browse-folder-btn" type="button">Browse</button>
-                  </div>
-                  <div class="input-row mt-12" style="justify-content:flex-end;">
-                    <button class="btn" id="add-to-queue-btn" type="button" disabled>Add to queue</button>
-                    <button class="btn btn-primary" id="download-now-btn" type="button" disabled>Download now</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Queue -->
-            <div class="card">
-              <div class="card-title">
-                <span>Download Queue</span>
-                <div class="input-row">
-                  <div class="segmented" role="tablist" aria-label="Queue filter">
-                    <button class="segmented-btn active" data-queue-filter="all" type="button">All</button>
-                    <button class="segmented-btn" data-queue-filter="active" type="button">Active</button>
-                    <button class="segmented-btn" data-queue-filter="done" type="button">Done</button>
-                  </div>
-                  <button class="btn btn-sm" id="clear-completed-btn" type="button">Clear completed</button>
-                </div>
-              </div>
-              <div class="queue-list" id="queue-list">
-                <div class="empty-state">No download jobs yet.</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right-side stats & quick settings -->
-          <aside class="downloads-aside">
-            <div class="card">
-              <div class="card-title"><span>Statistics</span></div>
-              <div class="stat-grid">
-                <div class="stat-row">
-                  <span class="muted">Download speed</span>
-                  <span class="stat-value" id="stat-total-speed">0 B/s</span>
-                </div>
-                <div class="stat-row">
-                  <span class="muted">Active downloads</span>
-                  <span class="stat-value" id="stat-active-count">0</span>
-                </div>
-                <div class="stat-row">
-                  <span class="muted">Completed</span>
-                  <span class="stat-value" id="stat-completed-count">0</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-title"><span>Quick Settings</span></div>
-              <div class="stat-grid">
-                <div class="stat-row">
-                  <div>
-                    <div>Speed limit</div>
-                    <div class="muted" style="font-size:11.5px;" id="quick-speed-limit-label">Unlimited</div>
-                  </div>
-                  <button class="btn btn-sm" id="quick-change-speed-btn" type="button">Change</button>
-                </div>
-
-                <div class="stat-row">
-                  <label for="quick-parallel-select">Parallel downloads</label>
-                  <select id="quick-parallel-select" class="select-input" style="width:74px;height:28px;">
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4">4</option>
-                    <option value="5">5</option>
-                  </select>
-                </div>
-
-                <div class="stat-row">
-                  <span>Duplicate warning</span>
-                  <label class="switch">
-                    <input type="checkbox" id="quick-duplicate-toggle" checked />
-                    <span class="slider-toggle"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <!-- 2. PLAYLISTS -->
-      <section class="view-section" id="view-playlists">
-        <div class="view-header">
-          <div>
-            <h2>Playlists</h2>
-            <p>Load a playlist or channel URL, choose items, and add them to the queue.</p>
-          </div>
-        </div>
-
-        <div class="card mb-12">
-          <div class="input-row">
-            <input type="url" id="playlist-url-input" class="text-input" placeholder="https://www.youtube.com/playlist?list=..." />
-            <button class="btn btn-primary" id="load-playlist-btn" type="button">Load playlist</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input type="checkbox" id="playlist-select-all" />
-              <span id="playlist-summary-title">Playlist items (0)</span>
-            </label>
-            <div class="input-row">
-              <select id="playlist-quality-select" class="select-input" style="width:170px;height:30px;">
-                <option value="best">Best available (MP4)</option>
-                <option value="1080p">1080p (MP4)</option>
-                <option value="720p">720p (MP4)</option>
-                <option value="audio">Audio only (M4A/MP3)</option>
-              </select>
-              <button class="btn btn-primary btn-sm" id="queue-playlist-btn" type="button" disabled>Queue selected</button>
-            </div>
-          </div>
-          <div id="playlist-items-list">
-            <div class="empty-state">Load a playlist URL to inspect its items.</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. LIBRARY -->
-      <section class="view-section" id="view-library">
-        <div class="view-header">
-          <div>
-            <h2>Library</h2>
-            <p>Completed downloads verified against local disk storage.</p>
-          </div>
-          <button class="btn" id="refresh-library-btn" type="button">Refresh</button>
-        </div>
-
-        <div class="card">
-          <div id="library-list">
-            <div class="empty-state">No completed downloads in library yet.</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. CONVERT -->
-      <section class="view-section" id="view-convert">
-        <div class="view-header">
-          <div>
-            <h2>Convert</h2>
-            <p>Transcode or remux local media files using FFmpeg.</p>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="form-grid-2">
-            <div>
-              <label class="field-label" for="convert-input-path">Input file</label>
-              <div class="input-row">
-                <input type="text" id="convert-input-path" class="text-input" placeholder="Select media file..." />
-                <button class="btn" id="convert-browse-btn" type="button">Browse</button>
-              </div>
-            </div>
-
-            <div>
-              <label class="field-label" for="convert-output-format">Output format</label>
-              <select id="convert-output-format" class="select-input">
-                <option value="mp4">MP4 — H.264 + AAC</option>
-                <option value="webm">WebM — VP9 + Opus</option>
-                <option value="mp3">MP3 — audio only</option>
-                <option value="m4a">M4A — audio only</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="field-label" for="convert-preset">Preset</label>
-              <select id="convert-preset" class="select-input">
-                <option value="balanced">Balanced</option>
-                <option value="high_quality">High quality</option>
-                <option value="smaller_file">Smaller file</option>
-                <option value="fast">Fast</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="field-label" for="convert-crf-slider">
-                Quality (CRF: <span id="convert-crf-value" class="mono">23</span>)
-              </label>
-              <input type="range" id="convert-crf-slider" class="range-input" min="14" max="35" value="23" />
-            </div>
-          </div>
-
-          <div class="toggle-row mt-12">
-            <span>Keep original file</span>
-            <label class="switch">
-              <input type="checkbox" id="convert-keep-original" checked />
-              <span class="slider-toggle"></span>
-            </label>
-          </div>
-
-          <div class="input-row mt-12" style="justify-content:flex-end;">
-            <button class="btn btn-danger hidden" id="convert-cancel-btn" type="button">Cancel</button>
-            <button class="btn btn-primary" id="convert-start-btn" type="button">Start conversion</button>
-          </div>
-
-          <div id="convert-progress-box" class="mt-12 hidden">
-            <div class="toggle-row mb-8">
-              <span id="convert-status-label" class="muted">Converting...</span>
-              <span id="convert-percent-label" class="mono">0%</span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" id="convert-progress-fill" style="width:0%"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. SETTINGS -->
-      <section class="view-section" id="view-settings">
-        <div class="view-header">
-          <div>
-            <h2>Settings</h2>
-            <p>Configure network limits, enabled output formats, and system integrations.</p>
-          </div>
-        </div>
-
-        <div class="tabs-bar" role="tablist">
-          <button class="tab-btn active" data-settings-tab="network" type="button">Network</button>
-          <button class="tab-btn" data-settings-tab="formats" type="button">Output formats</button>
-          <button class="tab-btn" data-settings-tab="system" type="button">System</button>
-        </div>
-
-        <!-- Tab 1: Network -->
-        <div class="settings-panel" id="settings-tab-network">
-          <div class="card">
-            <div class="card-title"><span>Shared Bandwidth Policy</span></div>
-            <label class="field-label" for="network-profile-select">Profile</label>
-            <select id="network-profile-select" class="select-input mb-12">
-              <option value="unlimited">Unlimited</option>
-              <option value="balanced">Balanced — 5 MB/s</option>
-              <option value="background">Background — 0.5 MB/s</option>
-              <option value="custom">Custom</option>
-            </select>
-
-            <label class="field-label" for="network-speed-slider">
-              Aggregate speed limit: <span id="network-speed-value" class="mono">5.00 MB/s</span>
-            </label>
-            <input
-              type="range"
-              id="network-speed-slider"
-              class="range-input"
-              min="0.25"
-              max="50"
-              step="0.25"
-              value="5"
-            />
-            <p class="muted mt-8" style="font-size:12px;">
-              Applies collectively across all active downloads via the shared backend bandwidth coordinator.
-            </p>
-          </div>
-        </div>
-
-        <!-- Tab 2: Output formats -->
-        <div class="settings-panel hidden" id="settings-tab-formats">
-          <div class="card mb-12">
-            <div class="card-title">
-              <span>Video output targets (<span id="video-format-count">0</span>/16)</span>
-              <div class="input-row">
-                <button class="btn btn-sm" id="video-formats-all-btn" type="button">All</button>
-                <button class="btn btn-sm" id="video-formats-none-btn" type="button">None</button>
-              </div>
-            </div>
-            <div class="chip-grid" id="video-formats-grid"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">
-              <span>Audio output targets (<span id="audio-format-count">0</span>/10)</span>
-              <div class="input-row">
-                <button class="btn btn-sm" id="audio-formats-all-btn" type="button">All</button>
-                <button class="btn btn-sm" id="audio-formats-none-btn" type="button">None</button>
-              </div>
-            </div>
-            <div class="chip-grid" id="audio-formats-grid"></div>
-          </div>
-        </div>
-
-        <!-- Tab 3: System -->
-        <div class="settings-panel hidden" id="settings-tab-system">
-          <div class="card mb-12">
-            <div class="card-title">
-              <span>Engine Status</span>
-              <button class="btn btn-sm" id="recheck-engines-btn" type="button">Re-check</button>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-row">
-                <span>Rust backend</span>
-                <span class="pill" id="engine-rust-status">Checking...</span>
-              </div>
-              <div class="stat-row">
-                <span>yt-dlp</span>
-                <span class="pill" id="engine-ytdlp-status">Checking...</span>
-              </div>
-              <div class="stat-row">
-                <span>FFmpeg</span>
-                <span class="pill" id="engine-ffmpeg-status">Checking...</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title"><span>Integrations</span></div>
-            <div class="stat-grid">
-              <div class="stat-row">
-                <div>
-                  <div>Clipboard monitoring</div>
-                  <div class="muted" style="font-size:11.5px;">Detect supported media URLs and ask before adding</div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="clipboard-monitor-toggle" />
-                  <span class="slider-toggle"></span>
-                </label>
-              </div>
-
-              <div class="stat-row">
-                <div>
-                  <div>Browser extension (Chrome / Edge)</div>
-                  <div class="muted" style="font-size:11.5px;">Native messaging bridge</div>
-                </div>
-                <span class="pill" id="browser-ext-status">Not connected</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="pl" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="ln" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="se" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+<symbol id="gr" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+<symbol id="su" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+<symbol id="mo" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="pf" viewBox="0 0 24 24"><path d="m7 5 12 7-12 7z"/></symbol>
+<symbol id="mu" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+<symbol id="cv" viewBox="0 0 24 24"><path d="M4 7h13l-3-3m3 3-3 3M20 17H7l3-3m-3 3 3 3"/></symbol>
+</svg>
+<div class="app">
+<header class="bar">
+  <button class="btn pri" id="paste" title="Paste link from clipboard (Ctrl+V)"><svg class="i"><use href="#pl"/></svg>Paste Link</button>
+  <div class="fw"><svg class="i"><use href="#ln"/></svg><input class="inp" id="url" type="url" placeholder="Paste a video, playlist or channel link and press Enter" aria-label="Media link" autocomplete="off"></div>
+  <div class="smart"><label class="tog" title="Smart Mode: download instantly with your defaults"><input type="checkbox" id="smartT" aria-label="Smart Mode"><i></i></label><button class="pill" id="smartP">Smart Mode: Off</button></div>
+  <div class="sp"></div>
+  <div class="fw srch"><svg class="i"><use href="#se"/></svg><input class="inp" id="q" type="search" placeholder="Search downloads" aria-label="Search downloads"></div>
+  <button class="btn g sq" id="prefsB" title="Preferences" aria-label="Preferences"><svg class="i"><use href="#gr"/></svg></button>
+  <button class="btn g sq" id="themeB" title="Switch theme" aria-label="Switch theme"><svg class="i"><use href="#su"/></svg></button>
+</header>
+<nav class="tabs" role="tablist">
+  <button class="tab on" data-v="downloads">Downloads<span class="badge" id="badge"></span></button>
+  <button class="tab" data-v="subs">Subscriptions</button>
+  <button class="tab" data-v="convert">Convert</button>
+</nav>
+<div class="ban" id="ban" hidden>You’re offline. Active downloads are paused and will resume automatically when the connection is back.</div>
+<main>
+ <section class="view on" id="v-downloads">
+  <div class="tools"><div class="seg" id="flt"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="active">Active</button><button aria-pressed="false" data-f="done">Completed</button></div><div class="sp"></div><button class="btn sm" id="pauseAll">Pause all</button><button class="btn sm" id="resumeAll">Resume all</button><button class="btn sm" id="clear">Clear completed</button></div>
+  <div class="list" id="list"></div>
+ </section>
+ <section class="view" id="v-subs">
+  <div class="card" style="margin-bottom:12px"><div class="row"><input class="inp" id="subUrl" type="url" placeholder="Channel or playlist link, for example youtube.com/@channel" aria-label="Subscription link"><button class="btn pri" id="subAdd">Subscribe</button></div></div>
+  <div class="list" id="subList"></div>
+ </section>
+ <section class="view" id="v-convert">
+  <div class="card" style="max-width:640px;display:grid;gap:14px">
+   <div class="fld"><label for="cFile">File</label><div class="row"><input class="inp" id="cFile" placeholder="Choose a file to convert"><button class="btn" id="cBrowse">Browse…</button></div></div>
+   <div class="g2"><div class="fld"><label for="cFmt">Convert to</label><select class="inp" id="cFmt"></select></div><div class="fld"><label for="cPre">Quality</label><select class="inp" id="cPre"><option>Keep original quality (recommended)</option><option>High quality</option><option>Smaller file (lower quality)</option></select></div></div>
+   <div class="note" id="cNote"></div>
+   <div><button class="btn pri" id="cGo">Start conversion</button></div>
   </div>
+ </section>
+</main>
+<footer class="stat"><span id="sSpeed">↓ 0 B/s</span><span id="sAct">0 active</span><span id="sDone">0 completed</span><div class="sp"></div><span id="sFree"></span><span><i class="dot"></i>Demo mode · engine not connected</span></footer>
+</div>
 
-  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+<div class="modal" id="dlgM" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+ <div class="dh"><div class="th" id="dTh"><svg class="i"><use href="#pf"/></svg></div><div style="min-width:0;flex:1"><h3 id="dTitle"></h3><div class="mut sm" id="dMeta"></div></div><button class="btn g sq" data-close="dlgM" aria-label="Close">✕</button></div>
+ <div class="db">
+  <div class="fld" id="scopeRow" hidden><label>This video is part of a playlist</label><div class="seg" id="scope" style="justify-self:start"><button aria-pressed="true" data-s="one">This video only</button><button aria-pressed="false" data-s="all" id="scopeAll"></button></div></div>
+  <div id="plBox" hidden><div class="row sb" style="margin-bottom:8px"><label class="row"><input type="checkbox" id="plAll"><b id="plN"></b></label><span class="mut sm" id="plSz"></span></div><div class="list" id="plList" style="max-height:200px;overflow:auto"></div></div>
+  <div class="g2"><div class="fld"><label for="dMode">Download</label><select class="inp" id="dMode"><option value="video">Video</option><option value="audio">Extract audio</option></select></div><div class="fld"><label for="dFmt">Format</label><select class="inp" id="dFmt"></select></div></div>
+  <div class="fld"><label id="qLbl">Quality</label><div class="tiles" id="tiles" role="radiogroup" aria-labelledby="qLbl"></div></div>
+  <div class="g2"><div class="fld" id="subRow"><label for="dSubs">Subtitles</label><select class="inp" id="dSubs"><option value="off">None</option><option value="en">English</option><option value="all">All languages</option></select></div><div class="fld"><label for="dPath">Save to</label><div class="row"><input class="inp" id="dPath"><button class="btn" id="dBrowse">Browse</button></div></div></div>
+ </div>
+ <div class="df"><span class="sum" id="dSum" style="flex:1"></span><button class="btn" data-close="dlgM">Cancel</button><button class="btn pri" id="dGo"><span id="dGoT">Download</span></button></div>
+</div></div>
 
-  <script type="module" src="assets/js/app.js"></script>
+<div class="modal" id="prefM" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pT">
+ <div class="dh"><h3 id="pT" style="flex:1">Preferences</h3><button class="btn g sq" data-close="prefM" aria-label="Close">✕</button></div>
+ <div class="db">
+  <div class="fld"><label for="pPath">Default output folder</label><div class="row"><input class="inp" id="pPath"><button class="btn" id="pBrowse">Browse</button></div></div>
+  <div><b>Smart Mode defaults</b><div class="g2" style="margin-top:8px"><div class="fld"><label for="pSM">Download</label><select class="inp" id="pSM"><option value="video">Video</option><option value="audio">Extract audio</option></select></div><div class="fld"><label for="pSF">Format</label><select class="inp" id="pSF"></select></div><div class="fld"><label for="pSQ">Maximum quality</label><select class="inp" id="pSQ"><option value="best">Best available</option><option value="2160">4K (2160p)</option><option value="1440">2K (1440p)</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></div><div class="fld"><label for="pSub">Subtitles</label><select class="inp" id="pSub"><option value="off">None</option><option value="en">English</option><option value="all">All languages</option></select></div></div></div>
+  <div class="g2"><div class="fld"><label for="pPar">Parallel downloads</label><select class="inp" id="pPar"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div><div class="fld"><label for="pLim">Speed limit</label><select class="inp" id="pLim"><option value="0">Unlimited</option><option value="10">10 MB/s</option><option value="5">5 MB/s</option><option value="2">2 MB/s</option><option value="0.5">0.5 MB/s (background)</option></select></div></div>
+  <label class="row sb"><span><b>Warn about duplicates</b><br><span class="mut sm">Skip links already in the list</span></span><span class="tog"><input type="checkbox" id="pDup"><i></i></span></label>
+  <label class="row sb"><span><b>Watch the clipboard</b><br><span class="mut sm">Offer to add copied links. Always asks first.</span></span><span class="tog"><input type="checkbox" id="pClip"><i></i></span></label>
+  <label class="row sb"><span><b>Simulate network loss</b><br><span class="mut sm">Demo: test the auto-pause and resume behaviour</span></span><span class="tog"><input type="checkbox" id="pOff"><i></i></span></label>
+  <div><b>Video formats</b><div class="chips" id="pVF" style="margin-top:8px"></div></div>
+  <div><b>Audio formats</b><div class="chips" id="pAF" style="margin-top:8px"></div></div>
+ </div>
+ <div class="df"><button class="btn" data-close="prefM">Cancel</button><button class="btn pri" id="pSave">Save preferences</button></div>
+</div></div>
+<div class="drop" id="drop">Drop a link to add it</div>
+<div class="toast" id="toast" role="status"><span id="tM"></span><button id="tA" hidden></button></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VF=['MP4','MKV','WebM','MOV','AVI','FLV','WMV','MPEG','GIF','3GP','M4V','TS','OGV','VOB','ASF','NUT'],AF=['MP3','M4A','FLAC','WAV','Opus','Ogg','AIFF','ALAC','WMA','AC-3'];
+const D={theme:'',path:'C:\\Users\\You\\Downloads\\Flux',smart:false,sMode:'video',sFmt:'MP4',sQ:'1080',par:3,lim:0,subs:'off',dup:true,clip:false,off:[],subsList:[]};
+let S={...D};try{Object.assign(S,JSON.parse(localStorage.getItem('flux4k')||'{}'))}catch{}
+const save=()=>{try{localStorage.setItem('flux4k',JSON.stringify(S))}catch{}};
+const LAD=[2160,1440,1080,720,480,360,240,144],BR={2160:14000,1440:7000,1080:2800,720:1500,480:800,360:450,240:250,144:150},AUD=['best',160,128,96];
+const PLT=['Introduction and overview','Getting started','Core concepts','Advanced techniques','Practical examples','Tips and common mistakes','Putting it all together','Final thoughts'],MAXH=[2160,1080,1080,720,1440,1080,480,1080],FREE=212*2**30;
+const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const grad=t=>{const h=hash(t)%360;return`linear-gradient(135deg,hsl(${h} 55% 46%),hsl(${(h+45)%360} 60% 28%))`};
+const fB=b=>b>=2**30?(b/2**30).toFixed(1)+' GB':b>=2**20?(b/2**20).toFixed(b>=1e8?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const fD=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+let tt;function toast(m,a,fn){$('#tM').textContent=m;const b=$('#tA');b.hidden=!a;if(a){b.textContent=a;b.onclick=()=>{fn();$('#toast').classList.remove('show')}}$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),a?6000:2600)}
+const fmts=m=>(m==='audio'?AF:VF).filter(f=>!S.off.includes(f));
+const opts=(el,L,v)=>{el.innerHTML=L.map(f=>`<option>${f}</option>`).join('');el.value=L.includes(v)?v:L[0]};
+
+/* ---- shell: tabs, theme, modals ---- */
+function view(v){$$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v))}
+$$('.tab').forEach(t=>t.onclick=()=>view(t.dataset.v));
+function theme(t){document.documentElement.dataset.theme=t;$('#themeB use').setAttribute('href',t==='light'?'#mo':'#su')}
+theme(S.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
+$('#themeB').onclick=()=>{S.theme=document.documentElement.dataset.theme==='light'?'dark':'light';theme(S.theme);save()};
+const show=id=>{$('#'+id).hidden=false;($('#'+id).querySelector('select,input,button.pri'))?.focus()};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){$('#'+c.dataset.close).hidden=true;if(c.dataset.close==='dlgM')d=null}if(e.target.classList.contains('modal')){e.target.hidden=true;d=null}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.modal').forEach(m=>m.hidden=true);d=null}
+ if(e.ctrlKey&&e.key.toLowerCase()==='l'){e.preventDefault();view('downloads');$('#url').focus();$('#url').select()}
+ if(e.ctrlKey&&e.key.toLowerCase()==='v'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#paste').click()}});
+const browse=()=>toast('The folder picker is provided by the Windows app shell.');
+$('#dBrowse').onclick=$('#pBrowse').onclick=$('#cBrowse').onclick=browse;
+
+/* ---- link intake ---- */
+function parse(u){const x=new URL(u),l=x.searchParams.get('list'),v=x.searchParams.get('v');return{host:x.hostname.replace(/^www\./,''),type:/\/(@|channel\/|c\/|user\/)/.test(x.pathname)?'channel':l&&(!v||x.pathname.includes('playlist'))?'playlist':l&&v?'both':'video'}}
+function intake(u){u=(u||$('#url').value).trim();if(!u){toast('Paste a link first.');$('#url').focus();return}let t;try{t=parse(u)}catch{toast('That doesn’t look like a link. Include https:// at the start.');$('#url').focus();return}
+ $('#url').value='';if(t.type==='channel'){toast('This is a channel link.','Subscribe',()=>addSub(u));return}
+ mk(u,t);if(S.smart){const all=d.scope==='all'||d.type==='playlist';d.items.forEach(i=>i.on=all);d.scope=d.type==='playlist'?'all':'one';d.mode=S.sMode;d.fmt=S.sFmt;d.c=S.sMode==='audio'||S.sQ==='best'?'best':+S.sQ;d.subs=S.subs;commit(true);return}
+ view('downloads');openDlg()}
+$('#paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();t?intake(t):toast('The clipboard is empty.')}catch{toast('Clipboard access was blocked. Press Ctrl+V in the box instead.');$('#url').focus()}};
+$('#url').onkeydown=e=>{if(e.key==='Enter')intake()};$('#url').onpaste=()=>setTimeout(()=>intake(),0);
+let dc=0;const dz=$('#drop');
+addEventListener('dragenter',e=>{e.preventDefault();dc++;dz.classList.add('on')});addEventListener('dragleave',()=>{if(--dc<=0){dc=0;dz.classList.remove('on')}});addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;dz.classList.remove('on');const t=(e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain')).trim().split('\n')[0];if(t)intake(t)});
+let lastClip='';addEventListener('focus',async()=>{if(!S.clip)return;try{const t=(await navigator.clipboard.readText()).trim();if(/^https?:\/\//.test(t)&&t!==lastClip){lastClip=t;toast('Link copied. Add it?','Add',()=>intake(t))}}catch{}});
+
+/* ---- download dialog (quality ceiling + live totals + lazy sizes) ---- */
+let d=null,dAct=0,EP=0;
+function size(it,c,mode){if(mode==='audio'){const k=c==='best'?256:c;return{b:k*125*it.d,h:k}}const cap=c==='best'?1e9:c,h=LAD.find(x=>x<=Math.min(cap,it.max))||144;return{b:(BR[h]+128)*125*it.d,h}}
+function mk(u,t){const n=t.type==='video'?1:8;d={url:u,type:t.type,host:t.host,mode:S.sMode,fmt:S.sFmt,c:'best',scope:t.type==='playlist'?'all':'one',subs:S.subs,path:S.path,ep:++EP,
+ items:Array.from({length:n},(_,i)=>({n:n>1?PLT[i]:'Video from '+t.host,d:n>1?180+i*47:252,max:i===0&&t.type==='both'?2160:n>1?MAXH[i]:2160,on:false}))};dAct=0}
+const sel=()=>d.scope==='all'?d.items.filter(i=>i.on):[d.items[0]];
+function pump(){const ep=d.ep;for(const it of sel()){if(dAct>=3)break;if(it.st)continue;it.st='loading';dAct++;setTimeout(()=>{if(!d||d.ep!==ep)return;it.st='ready';dAct--;pump();paint()},350+Math.random()*500)}}
+function openDlg(){const t=d.type;$('#dTitle').textContent=(t==='playlist'?'Playlist from ':'Video from ')+d.host;$('#dTh').style.background=grad(d.url);
+ $('#dMeta').textContent=(t==='playlist'?d.items.length+' videos':t==='both'?'Part of a playlist of '+d.items.length+' videos':'Single video')+' · sample details until the engine is connected';
+ $('#scopeAll').textContent='Whole playlist ('+d.items.length+')';$('#dMode').value=d.mode;opts($('#dFmt'),fmts(d.mode),d.fmt);d.fmt=$('#dFmt').value;$('#dSubs').value=d.subs;$('#dPath').value=d.path;
+ $('#plList').innerHTML=d.items.map((x,i)=>`<label class="item"><input type="checkbox" data-i="${i}"><span>${i+1}. ${esc(x.n)}</span><small data-m="${i}"></small></label>`).join('');
+ show('dlgM');pump();paint()}
+function paint(){if(!d)return;const s=sel(),aud=d.mode==='audio',all=d.scope==='all',f=document.activeElement?.dataset?.c;
+ $('#scopeRow').hidden=d.type!=='both';$$('#scope button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===d.scope));$('#plBox').hidden=!all;$('#subRow').hidden=aud;
+ let max=0;s.forEach(i=>{if(i.st==='ready')max=Math.max(max,i.max)});const cs=aud?AUD:['best',...LAD.filter(h=>h<=(max||2160)||h===d.c)];
+ $('#tiles').innerHTML=cs.map((c,i)=>{let b=0,p=0;s.forEach(it=>it.st==='ready'?b+=size(it,c,d.mode).b:p++);
+  const lab=aud?(c==='best'?'Best':c+' kbps'):(c==='best'?'Best':(s.length>1?'Up to ':'')+c+'p');
+  return`<button class="tile" role="radio" aria-checked="${c===d.c}" data-c="${c}">${i===0?'<span class="tag">BEST</span>':''}<b>${lab}</b><small>${!s.length?'—':b?'≈ '+fB(b)+(p?' +'+p:''):'loading…'}</small></button>`}).join('');
+ if(f)$(`.tile[data-c="${f}"]`)?.focus();
+ const tot=s.reduce((a,it)=>it.st==='ready'?a+size(it,d.c,d.mode).b:a,0),pend=s.filter(i=>i.st!=='ready').length,over=tot>FREE;
+ if(all){const n=s.length;$('#plN').textContent=n+' of '+d.items.length+' selected';$('#plSz').textContent=n?'≈ '+fB(tot):'';$('#plAll').checked=n===d.items.length;$('#plAll').indeterminate=n>0&&n<d.items.length;
+  d.items.forEach((it,i)=>{const m=$(`[data-m="${i}"]`);if(!m)return;let h=fD(it.d);if(it.on){if(it.st!=='ready')h+=' · <span class="sk"></span>';else{const z=size(it,d.c,d.mode);h+=` · ≈ ${fB(z.b)}`+(!aud&&typeof d.c==='number'&&z.h<d.c?` · ${z.h}p max`:'')}}if(m.dataset.v!==h){m.innerHTML=h;m.dataset.v=h}})}
+ const q=aud?(d.c==='best'?'Best':d.c+' kbps'):(d.c==='best'?'Best':d.c+'p');
+ $('#dSum').textContent=!s.length?'Select at least one video':`${s.length} selected · ${q} ${d.fmt} · ≈ ${fB(tot)}${pend?' + '+pend+' loading':''} · ${fB(FREE).replace('.0','')} free on ${d.path.slice(0,2)}`;$('#dSum').classList.toggle('warn',over);
+ $('#dGoT').textContent=s.length>1?'Download '+s.length+(aud?' tracks':' videos'):'Download';$('#dGo').disabled=!s.length||over}
+$('#scope').onclick=e=>{const b=e.target.closest('button');if(b){d.scope=b.dataset.s;pump();paint()}};
+$('#plList').onchange=e=>{d.items[+e.target.dataset.i].on=e.target.checked;pump();paint()};
+$('#plAll').onchange=e=>{d.items.forEach(i=>i.on=e.target.checked);$$('#plList input').forEach(c=>c.checked=e.target.checked);pump();paint()};
+$('#dMode').onchange=e=>{d.mode=e.target.value;opts($('#dFmt'),fmts(d.mode),d.mode==='audio'?'MP3':'MP4');d.fmt=$('#dFmt').value;d.c='best';paint()};
+$('#dFmt').onchange=e=>{d.fmt=e.target.value;paint()};$('#dSubs').onchange=e=>d.subs=e.target.value;$('#dPath').onchange=e=>{d.path=e.target.value;paint()};
+$('#tiles').onclick=e=>{const t=e.target.closest('.tile');if(t){d.c=t.dataset.c==='best'?'best':+t.dataset.c;paint();$(`.tile[data-c="${t.dataset.c}"]`).focus()}};
+$('#tiles').onkeydown=e=>{const L=$$('.tile'),i=L.indexOf(document.activeElement),k=['ArrowRight','ArrowDown'].includes(e.key)?1:['ArrowLeft','ArrowUp'].includes(e.key)?-1:0;if(k){e.preventDefault();L[(i+k+L.length)%L.length].click()}};
+$('#dGo').onclick=()=>commit(false);
+let JID=0,jobs=[];
+function commit(smart){const list=smart?(d.scope==='all'?d.items:[d.items[0]]):sel();let ok=0,sk=0;
+ [...list].reverse().forEach(it=>{const z=size(it,d.c,d.mode),q=d.mode==='audio'?z.h+' kbps':z.h+'p',many=d.scope==='all',url=many?d.url+'#'+it.n:d.url;
+  if(S.dup&&jobs.some(j=>j.url===url&&j.q===q&&j.fmt===d.fmt)){sk++;return}
+  jobs.unshift({id:++JID,t:it.n,url,fmt:d.fmt,q,bytes:z.b,done:0,st:'Queued',sp:0,grp:many?'Playlist '+(d.items.indexOf(it)+1)+'/'+d.items.length:'',subs:d.mode==='video'&&d.subs!=='off',path:d.path,fail:/fail/i.test(d.url),kind:'dl',dur:it.d});ok++});
+ $('#dlgM').hidden=true;d=null;if(!ok&&sk){toast('Already in your list.');return}
+ view('downloads');renderList();toast((smart?'Smart Mode: ':'')+'added '+ok+(ok>1?' items':' item')+(sk?' · '+sk+' already in list':'')+'.')}
+
+/* ---- download list: build rows once, patch in place ---- */
+let filter='all',rows=new Map(),net={off:false,sim:false},speed=0;
+const lab=j=>j.st==='Failed'?'Needs attention':j.kind==='cv'&&j.st==='Downloading'?'Converting':j.st;
+const cls=j=>({Completed:'d',Paused:'p','Waiting for network':'w',Failed:'f'}[j.st]||'');
+const pct=j=>j.bytes?Math.floor(j.done/j.bytes*100):0;
+function dyn(j){switch(j.st){case'Downloading':return`${fB(j.done)} of ${fB(j.bytes)} · ${fB(j.sp)}/s · ${j.sp?fD((j.bytes-j.done)/j.sp)+' left':'…'}`;case'Paused':return pct(j)+'% · Paused';case'Queued':return'Waiting for a free slot';case'Waiting for network':return pct(j)+'% · Waiting for network, resumes automatically';case'Processing':return'Merging audio and video…';case'Completed':return'Saved to '+j.path;case'Failed':return j.err+' · Retry when ready'}return''}
+const ico=j=>j.kind==='cv'?'cv':j.q.includes('kbps')?'mu':'pf';
+function acts(j){const b=(a,t)=>`<button class="btn sm" data-a="${a}">${t}</button>`;return(['Downloading','Queued','Waiting for network'].includes(j.st)?b('pause','Pause'):j.st==='Paused'?b('resume','Resume'):j.st==='Failed'?b('retry','Retry'):j.st==='Completed'?b('open','Show in folder'):'')+`<button class="btn sm g" data-a="rm" aria-label="Remove">✕</button>`}
+const rowH=j=>`<div class="job ${cls(j)}" data-id="${j.id}"><div class="th" style="background:${grad(j.t)}"><svg class="i"><use href="#${ico(j)}"/></svg>${j.dur?`<small>${fD(j.dur)}</small>`:''}</div><div class="jm"><b title="${esc(j.t)}">${esc(j.t)}</b><span class="sub">${j.grp?esc(j.grp)+' · ':''}${esc(j.q)} · ${esc(j.fmt)} · ≈ ${fB(j.bytes)}${j.subs?' · Subtitles':''}</span><div class="pb"><i></i></div><span class="dyn"></span></div><span class="st"></span><div class="ja">${acts(j)}</div></div>`;
+function patch(j){const e=rows.get(j.id);if(!e)return;e.querySelector('.pb i').style.transform=`scaleX(${j.bytes?j.done/j.bytes:0})`;e.querySelector('.dyn').textContent=dyn(j);const s=e.querySelector('.st');s.textContent=lab(j);s.className='st '+cls(j)}
+function renderList(){const q=$('#q').value.toLowerCase(),L=jobs.filter(j=>(filter==='all'||(filter==='active'?j.st!=='Completed':j.st==='Completed'))&&j.t.toLowerCase().includes(q));
+ $('#list').innerHTML=L.length?L.map(rowH).join(''):`<div class="empty"><b>${jobs.length?'Nothing here':'No downloads yet'}</b>${jobs.length?'Try another filter or search.':'Click <b style="display:inline;font-size:inherit">Paste Link</b> or press <kbd>Ctrl</kbd> + <kbd>V</kbd> to start.'}</div>`;
+ rows.clear();$$('.job').forEach(e=>rows.set(+e.dataset.id,e));L.forEach(patch);stats()}
+function stats(){const act=jobs.filter(j=>j.st!=='Completed'&&j.st!=='Failed').length,done=jobs.filter(j=>j.st==='Completed').length;$('#badge').textContent=act||'';$('#sAct').textContent=act+' active';$('#sDone').textContent=done+' completed';$('#sSpeed').textContent='↓ '+fB(speed)+'/s';$('#sFree').textContent=fB(FREE).replace('.0','')+' free'}
+$('#list').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const j=jobs.find(x=>x.id===+b.closest('.job').dataset.id),a=b.dataset.a;
+ if(a==='pause')j.st='Paused';else if(a==='resume')j.st=net.off?'Waiting for network':'Queued';else if(a==='retry'){j.st='Queued';j.fail=false;j.err=''}else if(a==='open')toast('Opening folders is handled by the Windows app shell.');
+ else if(a==='rm'){const i=jobs.indexOf(j);jobs.splice(i,1);toast('Removed “'+j.t+'”.','Undo',()=>{jobs.splice(i,0,j);renderList()})}renderList()};
+$('#flt').onclick=e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;$$('#flt button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()}};
+$('#q').oninput=renderList;
+$('#pauseAll').onclick=()=>{jobs.forEach(j=>{if(['Downloading','Queued','Waiting for network'].includes(j.st))j.st='Paused'});renderList()};
+$('#resumeAll').onclick=()=>{jobs.forEach(j=>{if(j.st==='Paused')j.st=net.off?'Waiting for network':'Queued'});renderList()};
+$('#clear').onclick=()=>{const n=jobs.filter(j=>j.st==='Completed').length;if(!n){toast('No completed downloads to clear.');return}jobs=jobs.filter(j=>j.st!=='Completed');renderList();toast(n+' completed removed.')};
+
+/* ---- simulated engine (replace with batched Rust events) ---- */
+setInterval(()=>{let ch=0,run=jobs.filter(j=>j.st==='Downloading');
+ if(!net.off){for(const j of jobs){if(run.length>=S.par)break;if(j.st==='Queued'){j.st='Downloading';run.push(j);ch=1}}}
+ while(run.length>S.par){run.pop().st='Queued';ch=1}
+ const per=(S.lim||14)*1e6/Math.max(run.length,1);let tot=0;
+ for(const j of run){j.sp=Math.min(per,6e6*(.8+Math.random()*.4));j.done=Math.min(j.bytes,j.done+j.sp*.25);tot+=j.sp;
+  if(j.fail&&j.done>j.bytes*.4){j.st='Failed';j.err='Server returned 403. The link may have expired.';j.sp=0;ch=1}
+  else if(j.done>=j.bytes){j.st=j.kind==='cv'?'Completed':'Processing';j.sp=0;j.pt=0;ch=1}}
+ for(const j of jobs)if(j.st==='Processing'&&++j.pt>6){j.st='Completed';j.done=j.bytes;ch=1}
+ speed=tot;if(ch)renderList();else{run.forEach(patch);stats()}},250);
+function setOffline(v){if(net.off===v)return;net.off=v;$('#ban').hidden=!v;
+ if(v)jobs.forEach(j=>{if(j.st==='Downloading'||j.st==='Queued')j.st='Waiting for network'});
+ else setTimeout(()=>{if(!net.off){jobs.forEach(j=>{if(j.st==='Waiting for network')j.st='Queued'});renderList()}},1500);renderList()}
+addEventListener('offline',()=>setOffline(true));addEventListener('online',()=>{if(!net.sim)setOffline(false)});
+
+/* ---- subscriptions ---- */
+function addSub(u){u=(u||$('#subUrl').value).trim();let x;try{x=new URL(u)}catch{toast('Enter a valid channel or playlist link.');return}
+ if(S.subsList.some(s=>s.url===u)){toast('Already subscribed.');return}
+ S.subsList.unshift({id:Date.now(),url:u,name:(x.pathname.split('/').filter(Boolean).pop()||x.hostname).replace(/^@/,''),auto:true});save();$('#subUrl').value='';renderSubs();toast('Subscribed.')}
+function renderSubs(){$('#subList').innerHTML=S.subsList.length?S.subsList.map(s=>`<div class="job" style="grid-template-columns:96px minmax(0,1fr) auto auto" data-sid="${s.id}"><div class="th" style="background:${grad(s.name)}"><svg class="i"><use href="#pf"/></svg></div><div class="jm"><b>${esc(s.name)}</b><span class="sub">${esc(s.url)}</span></div><label class="row sm mut">Auto-download<span class="tog"><input type="checkbox" data-sa ${s.auto?'checked':''}><i></i></span></label><div class="ja"><button class="btn sm" data-sc>Check now</button><button class="btn sm g" data-sr aria-label="Unsubscribe">✕</button></div></div>`).join(''):'<div class="empty"><b>No subscriptions yet</b>Add a channel or playlist link above to follow new videos.</div>'}
+$('#subAdd').onclick=()=>addSub();$('#subUrl').onkeydown=e=>{if(e.key==='Enter')addSub()};
+$('#subList').onclick=e=>{const r=e.target.closest('[data-sid]');if(!r)return;const s=S.subsList.find(x=>x.id===+r.dataset.sid);if(e.target.closest('[data-sr]')){S.subsList=S.subsList.filter(x=>x!==s);save();renderSubs();toast('Unsubscribed from '+s.name+'.')}else if(e.target.closest('[data-sc]'))toast('Up to date. No new videos in '+s.name+'.')};
+$('#subList').onchange=e=>{if(e.target.matches('[data-sa]')){S.subsList.find(x=>x.id===+e.target.closest('[data-sid]').dataset.sid).auto=e.target.checked;save()}};
+
+/* ---- convert (keeps original quality by default) ---- */
+const cNote=()=>$('#cNote').textContent=$('#cPre').selectedIndex===0?'Fast and lossless: streams are copied when the new format allows it. Converting can’t add quality that isn’t in the source.':$('#cPre').selectedIndex===1?'Re-encodes at near-source quality. Slower, and the file may be larger.':'Re-encodes to a smaller file. Quality will be lower than the source.';
+$('#cPre').onchange=cNote;
+$('#cGo').onclick=()=>{const f=$('#cFile').value.trim();if(!f){toast('Choose a file to convert first.');$('#cFile').focus();return}
+ jobs.unshift({id:++JID,t:f.split(/[\\/]/).pop(),url:'file:'+f,fmt:$('#cFmt').value,q:$('#cPre').value.split(' (')[0],bytes:60*2**20,done:0,st:'Queued',sp:0,grp:'Convert',path:S.path,kind:'cv'});$('#cFile').value='';view('downloads');renderList();toast('Conversion added to the list.')};
+
+/* ---- preferences ---- */
+const smartUI=()=>{$('#smartT').checked=S.smart;const p=$('#smartP');p.classList.toggle('on',S.smart);p.textContent=S.smart?'Smart: '+(S.sMode==='audio'?S.sFmt:S.sFmt+' '+(S.sQ==='best'?'Best':S.sQ+'p')):'Smart Mode: Off'};
+$('#smartT').onchange=e=>{S.smart=e.target.checked;save();smartUI();toast(S.smart?'Smart Mode on. Links download straight away with your defaults.':'Smart Mode off. You’ll choose the quality each time.')};
+$('#smartP').onclick=()=>prefs();
+function chips(){[['#pVF',VF],['#pAF',AF]].forEach(([s,L])=>$(s).innerHTML=L.map(f=>`<label class="chip"><input type="checkbox" value="${f}" ${S.off.includes(f)?'':'checked'}>${f}</label>`).join(''))}
+function prefs(){$('#pPath').value=S.path;$('#pSM').value=S.sMode;opts($('#pSF'),fmts(S.sMode),S.sFmt);$('#pSQ').value=S.sQ;$('#pSub').value=S.subs;$('#pPar').value=S.par;$('#pLim').value=String(S.lim);$('#pDup').checked=S.dup;$('#pClip').checked=S.clip;$('#pOff').checked=net.sim;chips();show('prefM')}
+$('#prefsB').onclick=prefs;
+$('#pSM').onchange=e=>opts($('#pSF'),fmts(e.target.value),e.target.value==='audio'?'MP3':'MP4');
+$('#pSave').onclick=()=>{const off=[...$$('#pVF input,#pAF input')].filter(c=>!c.checked).map(c=>c.value);
+ Object.assign(S,{path:$('#pPath').value.trim()||D.path,sMode:$('#pSM').value,sFmt:$('#pSF').value,sQ:$('#pSQ').value,subs:$('#pSub').value,par:+$('#pPar').value,lim:+$('#pLim').value,dup:$('#pDup').checked,clip:$('#pClip').checked,off});
+ net.sim=$('#pOff').checked;setOffline(net.sim||!navigator.onLine);save();smartUI();opts($('#cFmt'),[...fmts('video'),...fmts('audio')],$('#cFmt').value);$('#prefM').hidden=true;toast('Preferences saved.')};
+
+/* ---- init ---- */
+opts($('#cFmt'),[...fmts('video'),...fmts('audio')],'MP4');cNote();smartUI();renderSubs();renderList();
+</script>
 </body>
 </html>
