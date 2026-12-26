@@ -265,6 +265,7 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
    <button data-stab="preferences"><svg class="i"><use href="#gr"/></svg>Preferences</button>
    <button data-stab="network"><svg class="i"><use href="#ln"/></svg>Network</button>
    <button data-stab="advance"><svg class="i"><use href="#bulb"/></svg>Advance</button>
+   <button data-stab="about"><svg class="i"><use href="#wrn"/></svg>About</button>
   </aside>
   <div class="set-main">
    <div class="dh"><h3 id="pT" style="flex:1">General</h3><button class="btn g sq" data-close="prefM" aria-label="Close">✕</button></div>
@@ -294,9 +295,30 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
     <div><b>Video formats</b><div class="chips" id="pVF" style="margin-top:8px"></div></div>
     <div><b>Audio formats</b><div class="chips" id="pAF" style="margin-top:8px"></div></div>
    </div>
+   <div class="db" id="stab-about" hidden>
+    <div class="row" style="gap:16px;align-items:center">
+     <img src="logo.png" alt="Yoink logo" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--line)">
+     <div style="flex:1;min-width:0">
+      <h3 style="margin:0;font-size:16px">Yoink — Video Downloader</h3>
+      <div class="mut sm" style="margin-top:2px">Version <b id="abVer">1.0.0</b> · <span id="abStatus">Ready</span></div>
+     </div>
+    </div>
+    <hr class="set-hr">
+    <div class="row wrap" style="gap:8px">
+     <button class="btn pri" id="abCheck">Check for Updates</button>
+     <button class="btn" id="abNotes">View Update Notes</button>
+     <button class="btn" id="abRepo">GitHub Repository</button>
+    </div>
+    <div class="note" id="abInfo">Yoink checks GitHub releases automatically 1 minute after launch when auto-update is enabled.</div>
+   </div>
    <div class="df"><button class="btn" data-close="prefM">Cancel</button><button class="btn pri" id="pSave">Save preferences</button></div>
   </div>
  </div>
+</div></div>
+<div class="modal" id="updM" hidden><div class="dlg" style="width:min(560px,94vw)" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+ <div class="dh"><img src="logo.png" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover"><div style="min-width:0;flex:1"><h3 id="updTitle">Update Notes</h3><div class="mut sm" id="updVer"></div></div><button class="btn g sq" data-close="updM" aria-label="Close">✕</button></div>
+ <div class="db" id="updBody" style="max-height:55vh;line-height:1.6"></div>
+ <div class="df"><button class="btn" data-close="updM">Close</button><button class="btn pri" id="updDl">Download Update</button></div>
 </div></div>
 <div class="drop" id="drop">Drop a link to add it</div>
 <div class="toast" id="toast" role="status"><span id="tM"></span><button id="tA" hidden></button></div>
@@ -721,10 +743,10 @@ function syncPrefSmart(){
   $('#pCodec').closest('.fld').hidden=!isVid;
   $('#pSub').closest('.fld').hidden=!isVid;
 }
-const TAB_TITLES={general:'General',preferences:'Preferences',network:'Network',advance:'Advance'};
+const TAB_TITLES={general:'General',preferences:'Preferences',network:'Network',advance:'Advance',about:'About'};
 function setTab(name){
   $$('#setNav button').forEach(b=>b.classList.toggle('on',b.dataset.stab===name));
-  ['general','preferences','network','advance'].forEach(t=>{const el=$('#stab-'+t);if(el)el.hidden=t!==name});
+  ['general','preferences','network','advance','about'].forEach(t=>{const el=$('#stab-'+t);if(el)el.hidden=t!==name});
   $('#pT').textContent=TAB_TITLES[name]||'General';
 }
 $$('#setNav button').forEach(b=>b.onclick=()=>setTab(b.dataset.stab));
@@ -783,6 +805,96 @@ if(T&&L){
   L('clipboard:url-detected',({payload})=>{const u=(payload?.url||'').trim();if(S.clip&&isYtUrl(u)&&u!==lastClip){lastClip=u;intake(u,{forceSmart:true})}});
 }
 opts($('#cFmt'),[...fmts('video'),...fmts('audio')],'MP4');cNote();smartUI();renderSubs();renderList();
+
+/* ---- About & Update Notes (GitHub) ---- */
+const APP_VERSION='1.0.0';
+const REPO_URL='https://github.com/santhanam-15/yoink';
+const RELEASES_API='https://api.github.com/repos/santhanam-15/yoink/releases/latest';
+const VERSION_MD_URL='https://raw.githubusercontent.com/santhanam-15/yoink/main/version.md';
+let cachedUpdateInfo=null;
+
+function cmpVer(a,b){
+  const pa=String(a||'').replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
+  const pb=String(b||'').replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
+  for(let i=0;i<Math.max(pa.length,pb.length);i++){
+    const da=pa[i]||0,db=pb[i]||0;
+    if(da!==db)return da-db;
+  }
+  return 0;
+}
+function renderMd(md){
+  const lines=String(md||'No update notes available.').split(/\r?\n/);
+  let html='',inUl=false;
+  const inline=s=>esc(s)
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--acc)">$1</a>');
+  for(const raw of lines){
+    const l=raw.trim();
+    if(!l){if(inUl){html+='</ul>';inUl=false}continue}
+    if(/^#{1,3}\s+/.test(l)){
+      if(inUl){html+='</ul>';inUl=false}
+      const lvl=l.match(/^#+/)[0].length;
+      html+=`<h${lvl+2} style="margin:8px 0 4px">${inline(l.replace(/^#+\s+/,''))}</h${lvl+2}>`;
+    }else if(/^[-*]\s+/.test(l)){
+      if(!inUl){html+='<ul style="margin:4px 0 8px 18px;padding:0">';inUl=true}
+      html+=`<li>${inline(l.replace(/^[-*]\s+/,''))}</li>`;
+    }else{
+      if(inUl){html+='</ul>';inUl=false}
+      html+=`<p style="margin:4px 0">${inline(l)}</p>`;
+    }
+  }
+  if(inUl)html+='</ul>';
+  return html;
+}
+async function fetchUpdateInfo(){
+  let latestVer='',releaseUrl=REPO_URL+'/releases/latest',notesMd='';
+  try{
+    const r=await fetch(RELEASES_API,{cache:'no-store'});
+    if(r.ok){const j=await r.json();latestVer=j.tag_name||j.name||'';if(j.html_url)releaseUrl=j.html_url;if(j.body)notesMd=j.body}
+  }catch{}
+  try{
+    const r=await fetch(VERSION_MD_URL+'?t='+Date.now(),{cache:'no-store'});
+    if(r.ok){
+      const txt=await r.text();
+      if(txt.trim())notesMd=txt;
+      if(!latestVer){const m=txt.match(/\bv?(\d+\.\d+\.\d+)\b/);if(m)latestVer='v'+m[1]}
+    }
+  }catch{}
+  const hasNew=!!(latestVer&&cmpVer(latestVer,APP_VERSION)>0);
+  cachedUpdateInfo={latestVer:latestVer||('v'+APP_VERSION),notesMd:notesMd||'No update notes found in version.md.',releaseUrl,hasNew};
+  return cachedUpdateInfo;
+}
+function openUpdateDialog(info,markSeen){
+  $('#updTitle').textContent=info.hasNew?`New Update Available (${info.latestVer})`:'Update Notes';
+  $('#updVer').textContent=`Current version: v${APP_VERSION} · Latest: ${info.latestVer}`;
+  $('#updBody').innerHTML=renderMd(info.notesMd);
+  $('#updDl').hidden=!info.hasNew;
+  $('#updDl').onclick=()=>openExternal(info.releaseUrl);
+  if(markSeen&&info.latestVer){S.seenUpdateVer=info.latestVer;save()}
+  show('updM');
+}
+$('#abRepo').onclick=()=>openExternal(REPO_URL);
+$('#abCheck').onclick=async()=>{
+  $('#abStatus').textContent='Checking…';
+  const info=await fetchUpdateInfo();
+  $('#abStatus').textContent=info.hasNew?`Update available: ${info.latestVer}`:`Up to date (v${APP_VERSION})`;
+  if(info.hasNew)openUpdateDialog(info,true);
+  else toast(`You’re on the latest version (v${APP_VERSION}).`);
+};
+$('#abNotes').onclick=async()=>{
+  $('#abStatus').textContent='Loading notes…';
+  const info=cachedUpdateInfo||await fetchUpdateInfo();
+  $('#abStatus').textContent=info.hasNew?`Update available: ${info.latestVer}`:`Up to date (v${APP_VERSION})`;
+  openUpdateDialog(info,false);
+};
+setTimeout(async()=>{
+  if(S.autoUpd===false)return;
+  const info=await fetchUpdateInfo();
+  if(info.hasNew&&S.seenUpdateVer!==info.latestVer){
+    openUpdateDialog(info,true);
+  }
+},60000);
 </script>
 </body>
 </html>
