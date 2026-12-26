@@ -25,6 +25,10 @@ pub async fn update_settings(
         .set_max_parallel(settings.parallel_downloads)
         .await;
     state
+        .downloads
+        .set_smart_network_mode(settings.smart_network_mode)
+        .await;
+    state
         .bandwidth
         .set_limit(settings.bandwidth_limit_kbps, settings.network_profile.clone())
         .await;

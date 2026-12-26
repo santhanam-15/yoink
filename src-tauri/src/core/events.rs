@@ -16,6 +16,9 @@ pub mod names {
     pub const DOWNLOAD_FAILED: &str = "download:failed";
     pub const DOWNLOAD_CANCELLED: &str = "download:cancelled";
     pub const DOWNLOAD_REMOVED: &str = "download:removed";
+    pub const DOWNLOAD_SUBTITLE_SKIPPED: &str = "download:subtitle_skipped";
+    pub const DOWNLOAD_RETRY_STATUS: &str = "download:retry_status";
+    pub const NETWORK_SMART_STATUS: &str = "network:smart_status";
 
     pub const QUEUE_UPDATED: &str = "queue:updated";
     pub const PLAYLIST_LOADED: &str = "playlist:loaded";

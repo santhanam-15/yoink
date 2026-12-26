@@ -24,12 +24,30 @@ impl YtDlpProvider {
     }
 
     fn locate_binary() -> String {
+        let mut candidates: Vec<std::path::PathBuf> = Vec::new();
         if let Ok(exe_dir) = std::env::current_exe() {
             if let Some(parent) = exe_dir.parent() {
-                let candidate = parent.join("yt-dlp.exe");
-                if candidate.is_file() {
-                    return candidate.to_string_lossy().to_string();
+                candidates.push(parent.join("yt-dlp.exe"));
+                candidates.push(parent.join("embedded_bins").join("yt-dlp.exe"));
+                if let Some(target_dir) = parent.parent() {
+                    if let Some(src_tauri) = target_dir.parent() {
+                        candidates.push(src_tauri.join("embedded_bins").join("yt-dlp.exe"));
+                    }
                 }
+            }
+        }
+        if let Ok(cwd) = std::env::current_dir() {
+            candidates.push(cwd.join("embedded_bins").join("yt-dlp.exe"));
+            candidates.push(cwd.join("src-tauri").join("embedded_bins").join("yt-dlp.exe"));
+        }
+        candidates.push(
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("embedded_bins")
+                .join("yt-dlp.exe"),
+        );
+        for c in candidates {
+            if c.is_file() {
+                return c.to_string_lossy().to_string();
             }
         }
         "yt-dlp".to_string()
@@ -109,6 +127,7 @@ impl ExtractorProvider for YtDlpProvider {
                 "--no-playlist",
                 "--no-warnings",
                 "--skip-download",
+                "--no-check-certificates",
                 parsed.as_str(),
             ])
             .await?;
@@ -124,6 +143,7 @@ impl ExtractorProvider for YtDlpProvider {
                 "--flat-playlist",
                 "--no-warnings",
                 "--skip-download",
+                "--no-check-certificates",
                 parsed.as_str(),
             ])
             .await?;

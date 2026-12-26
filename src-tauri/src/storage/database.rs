@@ -93,6 +93,8 @@ impl Database {
                 );
                 ",
             )?;
+            let _ = conn.execute("ALTER TABLE download_jobs ADD COLUMN group_id TEXT", []);
+            let _ = conn.execute("ALTER TABLE download_jobs ADD COLUMN group_title TEXT", []);
             Ok(())
         })
     }

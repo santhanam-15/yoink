@@ -97,7 +97,15 @@ impl JobStatus {
 }
 
 fn default_subtitle_mode() -> String {
-    "off".to_string()
+    "separate".to_string()
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_fade_seconds() -> u8 {
+    5
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -116,6 +124,10 @@ pub struct DownloadRequest {
     pub subtitle_language: String,
     pub subtitle_type: String,
     pub save_path: String,
+    #[serde(default)]
+    pub group_id: Option<String>,
+    #[serde(default)]
+    pub group_title: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -137,6 +149,10 @@ pub struct DownloadJob {
     pub save_path: String,
     pub output_path: Option<String>,
     pub file_hash: Option<String>,
+    #[serde(default)]
+    pub group_id: Option<String>,
+    #[serde(default)]
+    pub group_title: Option<String>,
     pub status: JobStatus,
     pub progress: f64,
     pub speed_bytes_per_sec: u64,
@@ -166,6 +182,16 @@ pub struct QueuePlaylistRequest {
     pub items: Vec<PlaylistItem>,
     pub quality_preset: String,
     pub save_path: String,
+    #[serde(default)]
+    pub group_title: Option<String>,
+    #[serde(default)]
+    pub media_mode: Option<String>,
+    #[serde(default)]
+    pub format_ext: Option<String>,
+    #[serde(default)]
+    pub subtitles_enabled: bool,
+    #[serde(default)]
+    pub subtitle_language: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -218,6 +244,18 @@ pub struct AppSettings {
     pub network_profile: NetworkProfile,
     pub bandwidth_limit_kbps: Option<u64>,
     pub clipboard_monitoring: bool,
+    #[serde(default = "default_true")]
+    pub run_in_background: bool,
+    #[serde(default)]
+    pub auto_start: bool,
+    #[serde(default = "default_true")]
+    pub auto_update: bool,
+    #[serde(default = "default_true")]
+    pub smart_network_mode: bool,
+    #[serde(default = "default_fade_seconds")]
+    pub notification_fade_seconds: u8,
+    #[serde(default)]
+    pub remove_after_download: bool,
     pub enabled_video_formats: Vec<String>,
     pub enabled_audio_formats: Vec<String>,
 }
@@ -232,7 +270,7 @@ impl Default for AppSettings {
             theme: "dark".to_string(),
             default_save_path: default_downloads,
             subtitles_enabled: false,
-            subtitle_mode: "off".to_string(),
+            subtitle_mode: "separate".to_string(),
             subtitle_language: "en".to_string(),
             subtitle_type: "both".to_string(),
             parallel_downloads: 2,
@@ -240,6 +278,12 @@ impl Default for AppSettings {
             network_profile: NetworkProfile::Unlimited,
             bandwidth_limit_kbps: None,
             clipboard_monitoring: false,
+            run_in_background: true,
+            auto_start: false,
+            auto_update: true,
+            smart_network_mode: true,
+            notification_fade_seconds: 5,
+            remove_after_download: false,
             enabled_video_formats: VIDEO_OUTPUT_TARGETS.iter().map(|s| s.to_string()).collect(),
             enabled_audio_formats: AUDIO_OUTPUT_TARGETS.iter().map(|s| s.to_string()).collect(),
         }

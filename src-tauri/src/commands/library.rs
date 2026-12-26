@@ -15,6 +15,18 @@ pub async fn get_library(state: State<'_, AppState>) -> Result<Vec<LibraryEntry>
 
 #[tauri::command]
 pub async fn reveal_in_folder(path: String) -> Result<(), FluxError> {
+    let p = std::path::Path::new(&path);
+    if p.is_dir() {
+        let normalized = normalize_windows_path(p);
+        #[cfg(windows)]
+        {
+            Command::new("explorer.exe")
+                .arg(&normalized)
+                .spawn()
+                .map_err(|e| FluxError::Internal(format!("Failed to open Explorer: {e}")))?;
+        }
+        return Ok(());
+    }
     let valid = validate_existing_file(&path)?;
     let normalized = normalize_windows_path(&valid);
 

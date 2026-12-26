@@ -37,6 +37,7 @@ impl AppState {
             bandwidth.clone(),
             ytdlp_bin,
             settings.parallel_downloads,
+            settings.smart_network_mode,
         );
         let conversions = ConversionManager::new();
         let clipboard = ClipboardMonitor::new(settings.clipboard_monitoring);

@@ -32,6 +32,8 @@ fn row_to_job(row: &Row) -> rusqlite::Result<DownloadJob> {
         save_path: row.get("save_path")?,
         output_path: row.get("output_path")?,
         file_hash: row.get("file_hash")?,
+        group_id: row.get("group_id").ok().flatten(),
+        group_title: row.get("group_title").ok().flatten(),
         status: JobStatus::from_str(&status_str),
         progress: row.get("progress")?,
         speed_bytes_per_sec: speed.max(0) as u64,
@@ -48,13 +50,13 @@ pub fn insert_job(db: &Database, job: &DownloadJob) -> Result<(), FluxError> {
             "INSERT INTO download_jobs (
                 id, url, media_id, title, media_mode, format_id, quality_label,
                 format_ext, estimated_size, subtitles_enabled, subtitle_language,
-                subtitle_type, save_path, output_path, file_hash, status, progress,
+                subtitle_type, save_path, output_path, file_hash, group_id, group_title, status, progress,
                 speed_bytes_per_sec, priority, error_message, created_at, updated_at
             ) VALUES (
                 ?1, ?2, ?3, ?4, ?5, ?6, ?7,
                 ?8, ?9, ?10, ?11,
-                ?12, ?13, ?14, ?15, ?16, ?17,
-                ?18, ?19, ?20, ?21, ?22
+                ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19,
+                ?20, ?21, ?22, ?23, ?24
             )",
             params![
                 job.id,
@@ -72,6 +74,8 @@ pub fn insert_job(db: &Database, job: &DownloadJob) -> Result<(), FluxError> {
                 job.save_path,
                 job.output_path,
                 job.file_hash,
+                job.group_id,
+                job.group_title,
                 job.status.as_str(),
                 job.progress,
                 job.speed_bytes_per_sec as i64,
@@ -96,7 +100,8 @@ pub fn update_job(db: &Database, job: &DownloadJob) -> Result<(), FluxError> {
                 speed_bytes_per_sec = ?6,
                 priority = ?7,
                 error_message = ?8,
-                updated_at = ?9
+                estimated_size = ?9,
+                updated_at = ?10
              WHERE id = ?1",
             params![
                 job.id,
@@ -107,6 +112,7 @@ pub fn update_job(db: &Database, job: &DownloadJob) -> Result<(), FluxError> {
                 job.speed_bytes_per_sec as i64,
                 job.priority,
                 job.error_message,
+                job.estimated_size.map(|v| v as i64),
                 Utc::now().to_rfc3339(),
             ],
         )?;
@@ -211,6 +217,8 @@ mod tests {
             save_path: r"C:\Downloads".into(),
             output_path: None,
             file_hash: None,
+            group_id: None,
+            group_title: None,
             status,
             progress: 0.0,
             speed_bytes_per_sec: 0,

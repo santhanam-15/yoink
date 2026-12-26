@@ -9,7 +9,7 @@ pub fn build_ytdlp_subtitle_args(
     let effective_mode = match mode {
         "off" => return Vec::new(),
         "separate" | "embed" => mode,
-        _ if enabled => "separate",
+        _ if enabled => "embed",
         _ => return Vec::new(),
     };
 
@@ -31,6 +31,9 @@ pub fn build_ytdlp_subtitle_args(
 
     args.push("--sub-langs".into());
     args.push(lang);
+    args.push("--sleep-subtitles".into());
+    args.push("2".into());
+    args.push("--ignore-errors".into());
     args.push("--convert-subs".into());
     args.push("srt".into());
 
