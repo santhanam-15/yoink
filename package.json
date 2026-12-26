@@ -1,6 +1,9 @@
 {
-  "name": "flux-media-downloader",
-  "version": "0.1.0",
+  "name": "yoink-video-downloader",
+  "version": "1.0.0",
+  "description": "Yoink — Fast Windows YouTube & media video downloader",
+  "author": "Santhana Pandi",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "tauri": "tauri"

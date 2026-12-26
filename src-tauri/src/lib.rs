@@ -36,6 +36,7 @@ fn perform_full_shutdown(app: &tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
         if let Some(state) = handle.try_state::<AppState>() {
             state.downloads.shutdown_cleanup().await;
+            let _ = crate::storage::jobs::clear_completed_jobs(&state.db);
         }
         handle.exit(0);
     });
@@ -63,9 +64,9 @@ pub fn run() {
             let exit_item = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
             let tray_menu = Menu::with_items(app, &[&open_item, &exit_item])?;
 
-            let mut tray_builder = TrayIconBuilder::with_id("flux-tray")
+            let mut tray_builder = TrayIconBuilder::with_id("yoink-tray")
                 .menu(&tray_menu)
-                .tooltip("Flux — Media Downloader")
+                .tooltip("Yoink — Video Downloader")
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => {
                         if let Some(win) = app.get_webview_window("main") {

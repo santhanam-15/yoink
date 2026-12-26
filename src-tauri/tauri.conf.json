@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Flux",
-  "version": "0.1.0",
-  "identifier": "com.flux.downloader",
+  "productName": "Yoink",
+  "version": "1.0.0",
+  "identifier": "com.yoink.downloader",
   "build": {
     "frontendDist": "../frontend"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Flux — Media Downloader",
+        "title": "Yoink — Video Downloader",
         "width": 1200,
         "height": 780,
         "minWidth": 860,
@@ -25,6 +25,10 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "Santhana Pandi",
+    "copyright": "Copyright © 2026 Santhana Pandi",
+    "shortDescription": "Yoink Video Downloader",
+    "longDescription": "Yoink — Fast Windows YouTube & media video downloader",
     "icon": [
       "icons/icon.png",
       "icons/icon.ico"

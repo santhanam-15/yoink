@@ -1,8 +1,9 @@
 [package]
-name = "flux"
-version = "0.1.0"
-description = "Flux — Modular Windows Desktop Media Downloader"
-authors = ["Flux"]
+name = "yoink"
+version = "1.0.0"
+description = "Yoink — Fast Windows YouTube & media video downloader"
+authors = ["Santhana Pandi"]
+license = "MIT"
 edition = "2021"
 
 [lib]

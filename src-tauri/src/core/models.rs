@@ -263,8 +263,8 @@ pub struct AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         let default_downloads = std::env::var("USERPROFILE")
-            .map(|p| format!(r"{}\Downloads\Flux", p))
-            .unwrap_or_else(|_| r"C:\Users\Public\Downloads\Flux".to_string());
+            .map(|p| format!(r"{}\Downloads\Yoink", p))
+            .unwrap_or_else(|_| r"C:\Users\Public\Downloads\Yoink".to_string());
 
         Self {
             theme: "dark".to_string(),
