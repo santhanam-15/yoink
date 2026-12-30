@@ -25,6 +25,9 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "resources": [
+      "embedded_bins/*"
+    ],
     "publisher": "Santhana Pandi",
     "copyright": "Copyright © 2026 Santhana Pandi",
     "shortDescription": "Yoink Video Downloader",
