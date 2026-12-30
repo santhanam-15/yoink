@@ -331,7 +331,10 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
      <b>How to connect:</b> Open <code>chrome://extensions</code> (or <code>edge://extensions</code>), enable <b>Developer mode</b>, click <b>Load unpacked</b>, and select the <code>extension/</code> folder.
     </div>
     <div class="mut sm">When connected, the YouTube extension shows your live Smart Mode state and sends downloads directly into Yoink without popping up this window.</div>
-    <div class="row"><button class="btn" id="extRefreshBtn">Refresh status</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+     <button class="btn pri" id="extDlBtn">Download Extension (.zip)</button>
+     <button class="btn" id="extRefreshBtn">Refresh status</button>
+    </div>
     <hr class="set-hr">
     <div>
      <b style="font-size:13.5px">How to add the extension (Step-by-step)</b>
@@ -927,6 +930,7 @@ if(T&&L){
     }).catch(()=>{});
   };
   $('#extRefreshBtn')?.addEventListener('click',()=>window.refreshExtStatus());
+  $('#extDlBtn')?.addEventListener('click',()=>openExternal('https://github.com/santhanam-15/yoink/releases/download/extension-v1.0.2/extension.zip'));
   window.openTutImg=(src,title)=>{$('#tutImg').src=src;$('#tutT').textContent=title||'Tutorial';show('tutM')};
   L('extension:smart-mode',({payload})=>{
     if(!payload)return;
