@@ -30,6 +30,8 @@ pub mod names {
 
     pub const ENGINE_STATUS: &str = "engine:status";
     pub const CLIPBOARD_URL_DETECTED: &str = "clipboard:url-detected";
+    pub const EXTENSION_ADD_URL: &str = "extension:add-url";
+    pub const EXTENSION_SMART_MODE: &str = "extension:smart-mode";
 }
 
 pub fn emit<T: Serialize + Clone>(app: &AppHandle, event: &str, payload: T) {

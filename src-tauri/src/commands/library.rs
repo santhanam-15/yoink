@@ -32,8 +32,10 @@ pub async fn reveal_in_folder(path: String) -> Result<(), FluxError> {
 
     #[cfg(windows)]
     {
+        use std::os::windows::process::CommandExt;
+        let escaped = normalized.replace('"', "");
         Command::new("explorer.exe")
-            .arg(format!("/select,{normalized}"))
+            .raw_arg(format!("/select,\"{escaped}\""))
             .spawn()
             .map_err(|e| FluxError::Internal(format!("Failed to open Explorer: {e}")))?;
     }

@@ -51,6 +51,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .smart-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:6px 10px;color:var(--text);font-size:13px}
 .smart-menu button:hover{background:var(--inset)}
 .smart-menu button.on{background:var(--soft);color:var(--acc);font-weight:600}
+.info-tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);color:var(--mut);font-size:11px;font-weight:700;cursor:help;flex:none}
+.info-tip:hover,.info-tip:focus-visible{color:var(--text);border-color:var(--acc)}
+.info-pop{position:absolute;top:calc(100% + 8px);left:0;width:270px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12px;font-weight:400;line-height:1.45;color:var(--text);box-shadow:0 12px 28px #0009;z-index:40;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,visibility .15s ease}
+.info-tip:hover .info-pop,.info-tip:focus-visible .info-pop{opacity:1;visibility:visible}
 .tabs{display:flex;align-items:center;gap:4px;padding:0 16px;background:var(--bar);border-bottom:1px solid var(--line)}
 .tabs-right{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12px}
 .filter-box{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--bar);border-bottom:1px solid var(--line)}
@@ -88,6 +92,8 @@ main{flex:1;overflow:auto;padding:14px 16px;scrollbar-gutter:stable}
 .pb{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 4px}
 .pb i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left;transform:scaleX(0);transition:transform .25s linear;will-change:transform}
 .job.f .pb i{background:var(--red)}.job.p .pb i{background:var(--amb)}.job.w .pb i{background:var(--mut)}.job.d .pb i{background:var(--ok)}
+@keyframes pulseBar{0%,100%{opacity:.35}50%{opacity:.85}}
+.job.starting .pb i{transform:scaleX(.28)!important;animation:pulseBar 1.2s ease-in-out infinite}
 .st{font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px;background:var(--blus);color:var(--blu);white-space:nowrap}
 .st.d{background:var(--oks);color:var(--ok)}.st.p,.st.w{background:var(--ambs);color:var(--amb)}.st.f{background:var(--reds);color:var(--red)}
 .ja{display:flex;gap:4px;align-items:center}
@@ -172,13 +178,14 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
 <div class="app">
 <header class="bar">
   <button class="btn pri" id="paste" title="Paste link from clipboard (Ctrl+V)"><svg class="i"><use href="#pl"/></svg>Paste Link</button>
-  <div class="fw"><svg class="i"><use href="#ln"/></svg><input class="inp" id="url" type="url" placeholder="Paste a video, playlist or channel link and press Enter" aria-label="Media link" autocomplete="off"></div>
-  <button class="btn" id="fetchBtn">Fetch</button>
+  <div class="fw" id="urlWrap" hidden><svg class="i"><use href="#ln"/></svg><input class="inp" id="url" type="url" placeholder="Paste a video, playlist or channel link and press Enter" aria-label="Media link" autocomplete="off"></div>
+  <button class="btn" id="fetchBtn" hidden>Fetch</button>
   <div class="smart-bar off" id="smartBar">
     <label class="smart-tog" title="Smart Mode: download instantly with your defaults">
       <input type="checkbox" id="smartT" aria-label="Smart Mode">
       <span class="track"><span class="thumb"><svg class="i"><use href="#bulb"/></svg></span></span>
     </label>
+    <span class="info-tip" tabindex="0" aria-label="About Smart Mode">i<span class="info-pop"><b>Smart Mode</b><br>Automatically downloads pasted or copied links right away using your chosen Download, Format, Quality, Frame rate, Codec, and Subtitles defaults. Turn off to choose quality manually one link at a time.</span></span>
     <div class="smart-items">
       <div class="smart-wrap">
         <button class="smart-dd" id="sbMode" aria-haspopup="listbox" aria-expanded="false"><span class="lbl">Download</span><span class="val">Video</span><svg class="i"><use href="#chd"/></svg></button>
@@ -187,6 +194,10 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
           <button role="option" data-v="audio">Audio</button>
           <button role="option" data-v="subtitles">Subtitle</button>
         </div>
+      </div>
+      <div class="smart-wrap">
+        <button class="smart-dd" id="sbFmt" aria-haspopup="listbox" aria-expanded="false"><span class="lbl">Format</span><span class="val">MP4</span><svg class="i"><use href="#chd"/></svg></button>
+        <div class="smart-menu" id="sbFmtMenu" role="listbox" hidden></div>
       </div>
       <div class="smart-wrap">
         <button class="smart-dd" id="sbQual" aria-haspopup="listbox" aria-expanded="false"><span class="lbl">Quality</span><span class="val">1080p</span><svg class="i"><use href="#chd"/></svg></button>
@@ -208,6 +219,14 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
           <button role="option" data-v="h264">H.264 (AVC)</button>
           <button role="option" data-v="vp9">VP9</button>
           <button role="option" data-v="av1">AV1</button>
+        </div>
+      </div>
+      <div class="smart-wrap" id="sbSubWrap">
+        <button class="smart-dd" id="sbSub" aria-haspopup="listbox" aria-expanded="false"><span class="lbl">Subtitles</span><span class="val">None</span><svg class="i"><use href="#chd"/></svg></button>
+        <div class="smart-menu" id="sbSubMenu" role="listbox" hidden>
+          <button role="option" data-v="off">None</button>
+          <button role="option" data-v="en">English</button>
+          <button role="option" data-v="all">All languages</button>
         </div>
       </div>
     </div>
@@ -265,11 +284,14 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
    <button data-stab="preferences"><svg class="i"><use href="#gr"/></svg>Preferences</button>
    <button data-stab="network"><svg class="i"><use href="#ln"/></svg>Network</button>
    <button data-stab="advance"><svg class="i"><use href="#bulb"/></svg>Advance</button>
+   <button data-stab="extension"><svg class="i"><use href="#ln"/></svg>Extension</button>
    <button data-stab="about"><svg class="i"><use href="#wrn"/></svg>About</button>
   </aside>
   <div class="set-main">
    <div class="dh"><h3 id="pT" style="flex:1">General</h3><button class="btn g sq" data-close="prefM" aria-label="Close">✕</button></div>
    <div class="db" id="stab-general">
+    <div class="fld" style="max-width:320px"><label for="gFetchMode">How to fetch videos</label><select class="inp" id="gFetchMode"><option value="oneclick">One-click fetch (Paste Link button)</option><option value="textbar">Textbar + Fetch button</option></select></div>
+    <hr class="set-hr">
     <label class="row sb"><span>Run Yoink in background when it’s closed</span><span class="tog"><input type="checkbox" id="gBg"><i></i></span></label>
     <label class="row sb"><span>Start automatically when the system is started</span><span class="tog"><input type="checkbox" id="gAutoStart"><i></i></span></label>
     <label class="row sb"><span>Automatically download new app updates</span><span class="tog"><input type="checkbox" id="gAutoUpd"><i></i></span></label>
@@ -280,7 +302,8 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
    </div>
    <div class="db" id="stab-network" hidden>
     <div class="g2"><div class="fld"><label for="pPar">Parallel downloads</label><select class="inp" id="pPar"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div><div class="fld"><label for="pLim">Network speed limit</label><select class="inp" id="pLim"><option value="0">Unlimited</option><option value="10">10 MB/s</option><option value="5">5 MB/s</option><option value="2">2 MB/s</option><option value="0.5">0.5 MB/s (background)</option></select></div></div>
-    <label class="row sb"><span><b>Smart network mode</b><br><span class="mut sm">Download all parallel threads when speed is high; pause extra threads when speed drops to avoid issues</span></span><span class="tog"><input type="checkbox" id="pSmartNet"><i></i></span></label>
+    <label class="row sb"><span><b>Smart network mode</b><br><span class="mut sm">Automatically pause extra parallel threads when speed drops below 150 KB/s</span></span><span class="tog"><input type="checkbox" id="pSmartNet"><i></i></span></label>
+    <div class="note"><b>How Smart Network Mode works:</b> Yoink checks total download speed every 2 seconds. When speed stays below 150 KB/s with multiple active downloads, it pauses extra threads and keeps 1 primary thread running to stabilize your connection. Once speed recovers above 300 KB/s, it automatically resumes all allowed parallel downloads.</div>
    </div>
    <div class="db" id="stab-advance" hidden>
     <div class="g2">
@@ -295,12 +318,58 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
     <div><b>Video formats</b><div class="chips" id="pVF" style="margin-top:8px"></div></div>
     <div><b>Audio formats</b><div class="chips" id="pAF" style="margin-top:8px"></div></div>
    </div>
+   <div class="db" id="stab-extension" hidden>
+    <div class="row sb">
+     <div>
+      <b style="font-size:14px">Browser Extension Bridge</b>
+      <div class="mut sm">Local endpoint: <code>http://127.0.0.1:47123</code></div>
+     </div>
+     <span class="st" id="extBridgeBadge">Checking…</span>
+    </div>
+    <hr class="set-hr">
+    <div class="note">
+     <b>How to connect:</b> Open <code>chrome://extensions</code> (or <code>edge://extensions</code>), enable <b>Developer mode</b>, click <b>Load unpacked</b>, and select the <code>extension/</code> folder.
+    </div>
+    <div class="mut sm">When connected, the YouTube extension shows your live Smart Mode state and sends downloads directly into Yoink without popping up this window.</div>
+    <div class="row"><button class="btn" id="extRefreshBtn">Refresh status</button></div>
+    <hr class="set-hr">
+    <div>
+     <b style="font-size:13.5px">How to add the extension (Step-by-step)</b>
+     <div style="display:grid;gap:10px;margin-top:8px">
+      <div class="card" style="padding:10px;display:grid;gap:6px">
+       <b>1. Open Extensions in your browser</b>
+       <span class="mut sm">Click the Extensions icon in the top-right toolbar (or open <code>chrome://extensions</code> / <code>brave://extensions</code>).</span>
+       <img src="assets/tutorial/step1.webp" loading="lazy" decoding="async" alt="Step 1: Open Extensions" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in" onclick="openTutImg(this.src,this.alt)">
+      </div>
+      <div class="card" style="padding:10px;display:grid;gap:6px">
+       <b>2. Enable Developer mode &amp; click Load unpacked</b>
+       <span class="mut sm">Toggle <b>Developer mode</b> on in the top-right corner, then click <b>Load unpacked</b>.</span>
+       <img src="assets/tutorial/step2.webp" loading="lazy" decoding="async" alt="Step 2: Load unpacked" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in" onclick="openTutImg(this.src,this.alt)">
+      </div>
+      <div class="card" style="padding:10px;display:grid;gap:6px">
+       <b>3. Select the <code>extension</code> folder</b>
+       <span class="mut sm">Choose the <code>extension</code> folder and click <b>Select Folder</b>.</span>
+       <img src="assets/tutorial/step3.webp" loading="lazy" decoding="async" alt="Step 3: Select extension folder" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in" onclick="openTutImg(this.src,this.alt)">
+      </div>
+      <div class="card" style="padding:10px;display:grid;gap:6px">
+       <b>4. Verify Yoink is enabled</b>
+       <span class="mut sm"><b>Yoink — YouTube Video Downloader</b> will appear in your extensions list with its toggle turned on.</span>
+       <img src="assets/tutorial/step4.webp" loading="lazy" decoding="async" alt="Step 4: Extension enabled" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in" onclick="openTutImg(this.src,this.alt)">
+      </div>
+      <div class="card" style="padding:10px;display:grid;gap:6px">
+       <b>5. Hover any YouTube video to download</b>
+       <span class="mut sm">Open YouTube and hover over any video or click the Yoink icon in your toolbar to download.</span>
+       <img src="assets/tutorial/step5.webp" loading="lazy" decoding="async" alt="Step 5: Use Yoink on YouTube" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in" onclick="openTutImg(this.src,this.alt)">
+      </div>
+     </div>
+    </div>
+   </div>
    <div class="db" id="stab-about" hidden>
     <div class="row" style="gap:16px;align-items:center">
-     <img src="logo.png" alt="Yoink logo" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--line)">
+     <img src="logo.webp" loading="lazy" decoding="async" alt="Yoink logo" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--line)">
      <div style="flex:1;min-width:0">
       <h3 style="margin:0;font-size:16px">Yoink — Video Downloader</h3>
-      <div class="mut sm" style="margin-top:2px">Version <b id="abVer">1.0.0</b> · <span id="abStatus">Ready</span></div>
+      <div class="mut sm" style="margin-top:2px">Version <b id="abVer">1.1.0</b> · <span id="abStatus">Ready</span></div>
      </div>
     </div>
     <hr class="set-hr">
@@ -309,16 +378,20 @@ kbd{font:11px inherit;border:1px solid var(--line);border-bottom-width:2px;borde
      <button class="btn" id="abNotes">View Update Notes</button>
      <button class="btn" id="abRepo">GitHub Repository</button>
     </div>
-    <div class="note" id="abInfo">Yoink checks GitHub releases automatically 1 minute after launch when auto-update is enabled.</div>
+    <div class="note" id="abInfo">Yoink checks GitHub (<code>updatenotes/1.1.0.md</code>) 1 minute after launch and every 10 minutes when auto-update is enabled.</div>
    </div>
    <div class="df"><button class="btn" data-close="prefM">Cancel</button><button class="btn pri" id="pSave">Save preferences</button></div>
   </div>
  </div>
 </div></div>
 <div class="modal" id="updM" hidden><div class="dlg" style="width:min(560px,94vw)" role="dialog" aria-modal="true" aria-labelledby="updTitle">
- <div class="dh"><img src="logo.png" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover"><div style="min-width:0;flex:1"><h3 id="updTitle">Update Notes</h3><div class="mut sm" id="updVer"></div></div><button class="btn g sq" data-close="updM" aria-label="Close">✕</button></div>
+ <div class="dh"><img src="logo.webp" loading="lazy" decoding="async" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover"><div style="min-width:0;flex:1"><h3 id="updTitle">Update Notes</h3><div class="mut sm" id="updVer"></div></div><button class="btn g sq" data-close="updM" aria-label="Close">✕</button></div>
  <div class="db" id="updBody" style="max-height:55vh;line-height:1.6"></div>
  <div class="df"><button class="btn" data-close="updM">Close</button><button class="btn pri" id="updDl">Download Update</button></div>
+</div></div>
+<div class="modal" id="tutM" hidden style="z-index:50"><div class="dlg" style="width:min(920px,95vw)" role="dialog" aria-modal="true">
+ <div class="dh"><h3 id="tutT" style="flex:1;margin:0"></h3><button class="btn g sq" data-close="tutM" aria-label="Close">✕</button></div>
+ <div class="db" style="padding:12px"><img id="tutImg" src="" alt="" style="width:100%;border-radius:8px;border:1px solid var(--line)"></div>
 </div></div>
 <div class="drop" id="drop">Drop a link to add it</div>
 <div class="toast" id="toast" role="status"><span id="tM"></span><button id="tA" hidden></button></div>
@@ -329,7 +402,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const errMsg=e=>typeof e==='string'?e:(e?.details||e?.message||e?.error||JSON.stringify(e));
 const VF=['MP4','MKV','WebM','MOV','AVI','FLV','WMV','MPEG','GIF','3GP','M4V','TS','OGV','VOB','ASF','NUT'],AF=['MP3','M4A','FLAC','WAV','Opus','Ogg','AIFF','ALAC','WMA','AC-3'];
-const D={theme:'',path:'C:\\Users\\You\\Downloads\\Yoink',smart:false,sMode:'video',sFmt:'MP4',sQ:'1080',par:3,lim:0,smartNet:true,subs:'off',subMode:'separate',notifFade:5,rmDone:false,bgRun:true,autoStart:false,autoUpd:true,dup:true,clip:false,off:[],subsList:[]};
+const D={theme:'',path:'C:\\Users\\You\\Downloads\\Yoink',smart:true,fetchMode:'oneclick',sMode:'video',sFmt:'MP4',sQ:'1080',par:2,lim:0,smartNet:false,subs:'off',subMode:'separate',notifFade:5,rmDone:false,bgRun:true,autoStart:false,autoUpd:true,dup:true,clip:false,off:[],subsList:[]};
 let S={...D};try{Object.assign(S,JSON.parse(localStorage.getItem('flux4k')||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem('flux4k',JSON.stringify(S))}catch{}};
 const LAD=[4320,2160,1440,1080,720,480,360,240,144],BR={4320:32000,2160:14000,1440:7000,1080:2800,720:1500,480:800,360:450,240:250,144:150},AUD=['best',160,128,96];
@@ -373,7 +446,20 @@ $('#dBrowse').onclick=$('#pBrowse').onclick=$('#cBrowse').onclick=browse;
 
 /* ---- link intake (parallel up to 10) ---- */
 function parse(u){const x=new URL(u),l=x.searchParams.get('list'),v=x.searchParams.get('v');return{host:x.hostname.replace(/^www\./,''),type:/\/(@|channel\/|c\/|user\/)/.test(x.pathname)?'channel':l&&(!v||x.pathname.includes('playlist'))?'playlist':l&&v?'both':'video'}}
-let fetchQueue=[],FID=0,activeFetches=0;const MAX_FETCH=10;
+let fetchQueue=[],FID=0,activeFetches=0;const MAX_FETCH=2;
+function applyFetchMode(){
+  const tb=(S.fetchMode||'oneclick')==='textbar';
+  $('#paste').hidden=tb;
+  $('#urlWrap').hidden=!tb;
+  $('#fetchBtn').hidden=!tb;
+}
+function syncFetchButtons(){
+  const lock=!S.smart&&activeFetches>0;
+  $('#paste').disabled=lock;
+  $('#fetchBtn').disabled=lock;
+  $('#fetchBtn').textContent=lock?'Fetching…':'Fetch';
+}
+applyFetchMode();
 function applySmartAndCommit(fetched){
   d=fetched;
   const isPl=d.type==='playlist'||d.type==='both';
@@ -430,18 +516,22 @@ async function runFetchItem(fq){
     }
   }finally{
     activeFetches--;
+    syncFetchButtons();
     pumpFetches();
   }
 }
 function pumpFetches(){
-  while(activeFetches<MAX_FETCH){
+  const limit=S.smart?MAX_FETCH:1;
+  while(activeFetches<limit){
     const next=fetchQueue.find(x=>x.st==='Pending');
     if(!next)break;
     next.st='Fetching';
     runFetchItem(next);
   }
+  syncFetchButtons();
 }
 async function intake(u,opts){
+ if(!S.smart&&!opts?.forceSmart&&activeFetches>0){toast('Fetching current link. Please wait…');return}
  u=(u!==undefined?u:$('#url').value).trim();
  if(!u){toast('Paste a link first.');$('#url').focus();return}
  let t;try{t=parse(u)}catch{toast('That doesn’t look like a link. Include https:// at the start.');$('#url').focus();return}
@@ -536,12 +626,13 @@ async function commit(smart){const list=smart?(d.scope==='all'?d.items:[d.items[
 /* ---- download list: build rows once, patch in place ---- */
 let filter='all',rows=new Map(),net={off:false,sim:false},speed=0;
 const lab=j=>j.st==='Failed'?'Needs attention':j.kind==='cv'&&j.st==='Downloading'?'Converting':j.st;
-const cls=j=>({Completed:'d',Paused:'p','Waiting for network':'w',Failed:'f',Cancelled:'f'}[j.st]||'');
+const isStarting=j=>j.st==='Downloading'&&(!j.prog||j.prog<=0)&&!j.sp&&!j.retryInfo;
+const cls=j=>({Completed:'d',Paused:'p','Waiting for network':'w',Failed:'f',Cancelled:'f'}[j.st]||(isStarting(j)?'starting':''));
 const pct=j=>j.prog!=null?Math.round(j.prog):(j.bytes?Math.floor(j.done/j.bytes*100):0);
 function openExternal(u){if(!u){toast('No link available.');return}if(T)T('open_external_url',{url:u}).catch(err=>toast('Open link failed: '+errMsg(err)));else window.open(u,'_blank','noopener')}
 function closeRowMenus(){$$('.row-menu').forEach(m=>m.hidden=true)}
 document.addEventListener('click',e=>{if(!e.target.closest('.menu-wrap'))closeRowMenus()});
-function dyn(j){if(j.retryInfo){return`Retrying in ${j.retryInfo.seconds_left}s (Attempt ${j.retryInfo.attempt}/${j.retryInfo.max_attempts})`}switch(j.st){case'Downloading':if(j.bytes>0){const eta=j.sp>0?fD((j.bytes-j.done)/j.sp)+' left':'…';return`${fB(j.done)} of ${fB(j.bytes)} (${pct(j)}%) · ${fB(j.sp)}/s · ${eta}`}return`${pct(j)}% · ${j.sp>0?fB(j.sp)+'/s':'Starting…'}`;case'Paused':return pct(j)+'% · Paused';case'Queued':return'Waiting for a free slot';case'Waiting for network':return pct(j)+'% · Waiting for network, resumes automatically';case'Processing':return'Merging audio and video…';case'Completed':return'Saved to '+(j.output_path||j.path);case'Cancelled':return'Cancelled · Retry when ready';case'Failed':return j.err+' · Retry when ready'}return''}
+function dyn(j){if(j.retryInfo){const why=j.retryInfo.reason||'Retrying';return`${why} — ${j.retryInfo.seconds_left}s (${j.retryInfo.attempt}/${j.retryInfo.max_attempts})`}if(isStarting(j))return'Starting download…';switch(j.st){case'Downloading':if(j.bytes>0){const eta=j.sp>0?fD((j.bytes-j.done)/j.sp)+' left':'…';return`${fB(j.done)} of ${fB(j.bytes)} (${pct(j)}%) · ${fB(j.sp)}/s · ${eta}`}return`${pct(j)}% · ${j.sp>0?fB(j.sp)+'/s':'Starting…'}`;case'Paused':return pct(j)+'% · Paused';case'Queued':return'Waiting for a free slot';case'Waiting for network':return pct(j)+'% · Waiting for network, resumes automatically';case'Processing':return'Merging audio and video…';case'Completed':return'Saved to '+(j.output_path||j.path);case'Cancelled':return'Cancelled · Retry when ready';case'Failed':return j.err+' · Retry when ready'}return''}
 const ico=j=>j.kind==='cv'?'cv':j.q.includes('kbps')?'mu':'pf';
 function acts(j){const b=(a,t)=>`<button class="btn sm" data-a="${a}">${t}</button>`;
   const pri=['Downloading','Queued','Waiting for network'].includes(j.st)?b('pause','Pause'):j.st==='Paused'?b('resume','Resume'):(j.st==='Failed'||j.st==='Cancelled')?b('retry','Retry'):'';
@@ -694,11 +785,22 @@ const SUB_Q=[{v:'all_no_auto_embed',l:'All (Embed, no auto)'}];
 const qualOpts=()=>S.sMode==='audio'?AUD_Q:S.sMode==='subtitles'?SUB_Q:VID_Q;
 const FPS_LBL={auto:'Auto',60:'60 fps',30:'30 fps',24:'24 fps'};
 const CODEC_LBL={auto:'Auto',h264:'H.264 (AVC)',vp9:'VP9',av1:'AV1'};
+const SUB_LBL={off:'None',en:'English',all:'All languages'};
 const smartUI=()=>{
   $('#smartT').checked=S.smart;
   $('#smartBar').classList.toggle('off',!S.smart);
   $('#sbMode .val').textContent=MODE_LBL[S.sMode]||'Video';
   $$('#sbModeMenu button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.sMode));
+  const optsF=fmts(S.sMode);
+  const curF=optsF.includes(S.sFmt)?S.sFmt:(optsF[0]||'MP4');
+  if(S.sFmt!==curF){S.sFmt=curF;save()}
+  $('#sbFmt .val').textContent=curF;
+  $('#sbFmtMenu').innerHTML=optsF.map(f=>`<button role="option" data-v="${f}" class="${f===curF?'on':''}">${f}</button>`).join('');
+  $$('#sbFmtMenu button').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    S.sFmt=b.dataset.v;
+    save();smartUI();closeSmartMenus();
+  });
   const optsQ=qualOpts();
   const curQ=S.sMode==='subtitles'?(S.sSubQ||'all_no_auto_embed'):S.sMode==='audio'?(S.sAudQ||'best'):(S.sQ||'1080');
   const activeQ=optsQ.find(o=>o.v===curQ)||optsQ[0];
@@ -714,21 +816,27 @@ const smartUI=()=>{
   const isVid=S.sMode==='video';
   $('#sbFpsWrap').hidden=!isVid;
   $('#sbCodecWrap').hidden=!isVid;
-  const fps=S.sFps||'auto',codec=S.sCodec||'auto';
+  $('#sbSubWrap').hidden=!isVid;
+  const fps=S.sFps||'auto',codec=S.sCodec||'auto',sub=S.subs||'off';
   $('#sbFps .val').textContent=FPS_LBL[fps]||'Auto';
   $$('#sbFpsMenu button').forEach(b=>b.classList.toggle('on',b.dataset.v===fps));
   $('#sbCodec .val').textContent=CODEC_LBL[codec]||'Auto';
   $$('#sbCodecMenu button').forEach(b=>b.classList.toggle('on',b.dataset.v===codec));
+  $('#sbSub .val').textContent=SUB_LBL[sub]||'None';
+  $$('#sbSubMenu button').forEach(b=>b.classList.toggle('on',b.dataset.v===sub));
 };
-$('#smartT').onchange=e=>{S.smart=e.target.checked;save();smartUI();toast(S.smart?'Smart Mode on. Links download straight away with your defaults.':'Smart Mode off. You’ll choose the quality each time.')};
+$('#smartT').onchange=e=>{S.smart=e.target.checked;save();smartUI();if(T)T('set_extension_smart_mode',{enabled:S.smart}).catch(()=>{});toast(S.smart?'Smart Mode on. Links download straight away with your defaults.':'Smart Mode off. You’ll choose the quality each time.')};
 const closeSmartMenus=()=>{$$('.smart-menu').forEach(m=>m.hidden=true);$$('.smart-dd').forEach(b=>b.setAttribute('aria-expanded','false'))};
 const toggleSmartMenu=(btn,menu)=>e=>{e.stopPropagation();const was=menu.hidden;closeSmartMenus();if(was){menu.hidden=false;btn.setAttribute('aria-expanded','true')}};
 $('#sbMode').onclick=toggleSmartMenu($('#sbMode'),$('#sbModeMenu'));
+$('#sbFmt').onclick=toggleSmartMenu($('#sbFmt'),$('#sbFmtMenu'));
 $('#sbQual').onclick=toggleSmartMenu($('#sbQual'),$('#sbQualMenu'));
 $('#sbFps').onclick=toggleSmartMenu($('#sbFps'),$('#sbFpsMenu'));
 $('#sbCodec').onclick=toggleSmartMenu($('#sbCodec'),$('#sbCodecMenu'));
+$('#sbSub').onclick=toggleSmartMenu($('#sbSub'),$('#sbSubMenu'));
 $$('#sbFpsMenu button').forEach(b=>b.onclick=e=>{e.stopPropagation();S.sFps=b.dataset.v;save();smartUI();closeSmartMenus()});
 $$('#sbCodecMenu button').forEach(b=>b.onclick=e=>{e.stopPropagation();S.sCodec=b.dataset.v;save();smartUI();closeSmartMenus()});
+$$('#sbSubMenu button').forEach(b=>b.onclick=e=>{e.stopPropagation();S.subs=b.dataset.v;save();smartUI();closeSmartMenus()});
 $$('#sbModeMenu button').forEach(b=>b.onclick=e=>{e.stopPropagation();S.sMode=b.dataset.v;save();smartUI();closeSmartMenus()});
 document.addEventListener('click',closeSmartMenus);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSmartMenus()});
@@ -743,32 +851,35 @@ function syncPrefSmart(){
   $('#pCodec').closest('.fld').hidden=!isVid;
   $('#pSub').closest('.fld').hidden=!isVid;
 }
-const TAB_TITLES={general:'General',preferences:'Preferences',network:'Network',advance:'Advance',about:'About'};
+const TAB_TITLES={general:'General',preferences:'Preferences',network:'Network',advance:'Advance',extension:'Extension',about:'About'};
 function setTab(name){
   $$('#setNav button').forEach(b=>b.classList.toggle('on',b.dataset.stab===name));
-  ['general','preferences','network','advance','about'].forEach(t=>{const el=$('#stab-'+t);if(el)el.hidden=t!==name});
+  ['general','preferences','network','advance','extension','about'].forEach(t=>{const el=$('#stab-'+t);if(el)el.hidden=t!==name});
   $('#pT').textContent=TAB_TITLES[name]||'General';
+  if(name==='extension'&&typeof refreshExtStatus==='function')refreshExtStatus();
 }
 $$('#setNav button').forEach(b=>b.onclick=()=>setTab(b.dataset.stab));
 $('#aNotifFade').oninput=e=>{$('#aNotifFadeVal').textContent=e.target.value+'s'};
-function prefs(){
+function prefs(tab){
+  $('#gFetchMode').value=S.fetchMode||'oneclick';
   $('#gBg').checked=S.bgRun!==false;$('#gAutoStart').checked=!!S.autoStart;$('#gAutoUpd').checked=S.autoUpd!==false;
   $('#pPath').value=S.path;$('#pSM').value=S.sMode;opts($('#pSF'),fmts(S.sMode),S.sFmt);syncPrefSmart();
   $('#pSub').value=S.subs;$('#pFps').value=S.sFps||'auto';$('#pCodec').value=S.sCodec||'auto';
-  $('#pPar').value=S.par;$('#pLim').value=String(S.lim);$('#pSmartNet').checked=S.smartNet!==false;
+  $('#pPar').value=S.par;$('#pLim').value=String(S.lim);$('#pSmartNet').checked=!!S.smartNet;
   $('#aSubMode').value=S.subMode||'separate';
   const fadeVal=Math.min(10,Math.max(1,Number(S.notifFade)||5));
   $('#aNotifFade').value=String(fadeVal);$('#aNotifFadeVal').textContent=fadeVal+'s';
   $('#aRmDone').checked=!!S.rmDone;
   $('#pDup').checked=S.dup;$('#pClip').checked=S.clip;$('#pOff').checked=net.sim;
-  chips();setTab('general');show('prefM');
+  chips();setTab(typeof tab==='string'?tab:'general');show('prefM');
 }
-$('#prefsB').onclick=prefs;
+$('#prefsB').onclick=()=>prefs('general');
 $('#pSM').onchange=e=>{opts($('#pSF'),fmts(e.target.value),e.target.value==='audio'?'MP3':'MP4');syncPrefSmart()};
 $('#pSave').onclick=()=>{const off=[...$$('#pVF input,#pAF input')].filter(c=>!c.checked).map(c=>c.value);
  const m=$('#pSM').value,q=$('#pSQ').value,fadeVal=Math.min(10,Math.max(1,+$('#aNotifFade').value||5));
- Object.assign(S,{bgRun:$('#gBg').checked,autoStart:$('#gAutoStart').checked,autoUpd:$('#gAutoUpd').checked,path:$('#pPath').value.trim()||D.path,sMode:m,sFmt:$('#pSF').value,subs:$('#pSub').value,sFps:$('#pFps').value,sCodec:$('#pCodec').value,par:+$('#pPar').value,lim:+$('#pLim').value,smartNet:$('#pSmartNet').checked,subMode:$('#aSubMode').value||'separate',notifFade:fadeVal,rmDone:$('#aRmDone').checked,dup:$('#pDup').checked,clip:$('#pClip').checked,off});
+ Object.assign(S,{fetchMode:$('#gFetchMode').value||'oneclick',bgRun:$('#gBg').checked,autoStart:$('#gAutoStart').checked,autoUpd:$('#gAutoUpd').checked,path:$('#pPath').value.trim()||D.path,sMode:m,sFmt:$('#pSF').value,subs:$('#pSub').value,sFps:$('#pFps').value,sCodec:$('#pCodec').value,par:+$('#pPar').value,lim:+$('#pLim').value,smartNet:$('#pSmartNet').checked,subMode:$('#aSubMode').value||'separate',notifFade:fadeVal,rmDone:$('#aRmDone').checked,dup:$('#pDup').checked,clip:$('#pClip').checked,off});
  if(m==='audio')S.sAudQ=q;else if(m==='subtitles')S.sSubQ=q;else S.sQ=q;
+ applyFetchMode();
  net.sim=$('#pOff').checked;setOffline(net.sim||!navigator.onLine);save();smartUI();opts($('#cFmt'),[...fmts('video'),...fmts('audio')],$('#cFmt').value);$('#prefM').hidden=true;toast('Preferences saved.');
  if(T){T('get_settings').then(st=>T('update_settings',{settings:{...st,default_save_path:S.path,parallel_downloads:S.par,bandwidth_limit_kbps:S.lim?Math.round(S.lim*1024):null,clipboard_monitoring:S.clip,duplicate_warning:S.dup,subtitle_mode:S.subMode,run_in_background:S.bgRun,auto_start:S.autoStart,auto_update:S.autoUpd,smart_network_mode:S.smartNet,notification_fade_seconds:S.notifFade,remove_after_download:S.rmDone}})).catch(()=>{})}
 };
@@ -777,9 +888,13 @@ $('#pSave').onclick=()=>{const off=[...$$('#pVF input,#pAF input')].filter(c=>!c
 const T=window.__TAURI__?.core?.invoke,L=window.__TAURI__?.event?.listen;
 if(T&&L){
   const mapJob=j=>({id:j.id,t:j.title,url:j.url,mediaId:j.media_id||'',fmt:j.format_ext,q:j.quality_label,bytes:j.estimated_size||0,prog:j.status==='Completed'?100:(j.progress||0),done:j.estimated_size?Math.round(j.estimated_size*((j.status==='Completed'?100:(j.progress||0))/100)):0,st:j.status,sp:j.speed_bytes_per_sec||0,grp:'',plId:j.group_id||null,plTitle:j.group_title||null,subs:j.subtitles_enabled,path:j.save_path,output_path:j.output_path,err:j.error_message||'',kind:'dl',dur:0});
-  T('get_settings').then(st=>{if(st){if(st.default_save_path){D.path=st.default_save_path;if(S.path==='C:\\Users\\You\\Downloads\\Flux'||S.path==='C:\\Users\\You\\Downloads\\Yoink'){S.path=st.default_save_path}}S.bgRun=st.run_in_background!==false;S.autoStart=!!st.auto_start;S.autoUpd=st.auto_update!==false;S.smartNet=st.smart_network_mode!==false;S.subMode=st.subtitle_mode||'separate';S.notifFade=st.notification_fade_seconds||5;S.rmDone=!!st.remove_after_download;save()}}).catch(()=>{});
-  T('get_engine_status').then(s=>{const yt=s.yt_dlp?.available,ff=s.ffmpeg?.available;const d=$('.stat .dot');if(d&&d.parentElement)d.parentElement.innerHTML=`<i class="dot" style="background:${yt&&ff?'var(--acc)':'var(--red)'}"></i>yt-dlp ${yt?'ready':'missing'} · FFmpeg ${ff?'ready':'missing'}`}).catch(()=>{});
-  T('get_download_queue').then(list=>{if(Array.isArray(list)){jobs=list.map(mapJob);renderList()}}).catch(()=>{});
+  // Hydrate backend state asynchronously after first paint so the window opens immediately
+  requestAnimationFrame(()=>setTimeout(()=>{
+    T('get_settings').then(st=>{if(st){if(st.default_save_path){D.path=st.default_save_path;if(S.path==='C:\\Users\\You\\Downloads\\Flux'||S.path==='C:\\Users\\You\\Downloads\\Yoink'){S.path=st.default_save_path}}S.bgRun=st.run_in_background!==false;S.autoStart=!!st.auto_start;S.autoUpd=st.auto_update!==false;S.smartNet=!!st.smart_network_mode;S.subMode=st.subtitle_mode||'separate';S.notifFade=st.notification_fade_seconds||5;S.rmDone=!!st.remove_after_download;save()}}).catch(()=>{});
+    T('get_download_queue').then(list=>{if(Array.isArray(list)){jobs=list.map(mapJob);renderList()}}).catch(()=>{});
+    T('get_engine_status').then(s=>{const yt=s.yt_dlp?.available,ff=s.ffmpeg?.available;const d=$('.stat .dot');if(d&&d.parentElement)d.parentElement.innerHTML=`<i class="dot" style="background:${yt&&ff?'var(--acc)':'var(--red)'}"></i>yt-dlp ${yt?'ready':'missing'} · FFmpeg ${ff?'ready':'missing'}`}).catch(()=>{});
+    T('set_extension_smart_mode',{enabled:!!S.smart}).catch(()=>{});
+  },0));
   ['download:queued','download:started','download:progress','download:paused','download:resumed','download:processing','download:completed','download:failed','download:cancelled'].forEach(ev=>{
     L(ev,({payload})=>{if(!payload)return;const m=mapJob(payload),i=jobs.findIndex(x=>x.id===m.id);
       if(i>=0){jobs[i]={...jobs[i],...m,retryInfo:null}}else{jobs.unshift(m)}
@@ -792,8 +907,9 @@ if(T&&L){
     if(!payload)return;
     const j=jobs.find(x=>x.id===payload.id);
     if(j){j.retryInfo=payload;patch(j)}
+    const why=payload.reason||'Connection issue';
     $('#ban').hidden=false;
-    $('#ban').textContent=`Connection issue — retrying in ${payload.seconds_left}s (Attempt ${payload.attempt}/${payload.max_attempts})…`;
+    $('#ban').textContent=`${why} — retrying in ${payload.seconds_left}s (Attempt ${payload.attempt}/${payload.max_attempts})…`;
   });
   L('network:smart_status',({payload})=>{
     if(!payload)return;
@@ -803,14 +919,54 @@ if(T&&L){
   L('download:removed',({payload})=>{const rid=payload?.id??payload;jobs=jobs.filter(x=>x.id!==rid);renderList()});
   L('download:subtitle_skipped',({payload})=>{if(payload)notify({title:'Subtitles skipped',msg:`${payload.title||'Video'} — subtitles not available`,type:'warn'})});
   L('clipboard:url-detected',({payload})=>{const u=(payload?.url||'').trim();if(S.clip&&isYtUrl(u)&&u!==lastClip){lastClip=u;intake(u,{forceSmart:true})}});
+  window.refreshExtStatus=()=>{
+    T('get_extension_bridge_status').then(st=>{
+      const b=$('#extBridgeBadge');if(!b)return;
+      if(st?.connected){b.textContent='Connected';b.className='st d'}
+      else{b.textContent='Waiting for extension';b.className='st w'}
+    }).catch(()=>{});
+  };
+  $('#extRefreshBtn')?.addEventListener('click',()=>window.refreshExtStatus());
+  window.openTutImg=(src,title)=>{$('#tutImg').src=src;$('#tutT').textContent=title||'Tutorial';show('tutM')};
+  L('extension:smart-mode',({payload})=>{
+    if(!payload)return;
+    S.smart=!!payload.enabled;save();smartUI();
+  });
+  L('extension:add-url',({payload})=>{
+    if(!payload?.url)return;
+    if(payload.mode==='custom'){
+      const m=payload.media_mode||'video';
+      const fmt=(payload.format_ext||(m==='audio'?'mp3':m==='subtitles'?'srt':'mp4')).toLowerCase();
+      const q=payload.quality||'best';
+      if(Array.isArray(payload.items)&&payload.items.length){
+        const preset=m==='audio'?'audio':(q==='best'?'best':q+'p');
+        T('queue_playlist',{request:{items:payload.items,quality_preset:preset,save_path:S.path,group_title:payload.title||'Playlist',media_mode:m,format_ext:fmt,subtitles_enabled:m==='subtitles',subtitle_language:'en'}}).then(res=>toast(`Queued ${res.length} playlist items from browser.`)).catch(err=>toast('Queue failed: '+errMsg(err)));
+      }else{
+        const h=q==='best'?'':`[height<=${q}]`;
+        const fid=m==='audio'?(q==='best'?'bestaudio/best':`ba[abr<=${q}]/bestaudio/best`):'bv*'+h+'+ba/b'+h+'/wv*+ba/w';
+        const subOn=m==='subtitles';
+        T('add_to_queue',{request:{url:payload.url,media_id:null,title:payload.title||payload.url,media_mode:m,format_id:fid,quality_label:q==='best'?'Best':(m==='audio'?q+' kbps':q+'p'),format_ext:fmt,estimated_size:null,subtitles_enabled:subOn,subtitle_mode:subOn?(S.subMode||'separate'):'off',subtitle_language:'en',subtitle_type:'manual',save_path:S.path}}).then(()=>toast('Added to queue from browser.')).catch(err=>toast('Queue failed: '+errMsg(err)));
+      }
+      return;
+    }
+    intake(payload.url,{forceSmart:true});
+  });
 }
 opts($('#cFmt'),[...fmts('video'),...fmts('audio')],'MP4');cNote();smartUI();renderSubs();renderList();
 
-/* ---- About & Update Notes (GitHub) ---- */
-const APP_VERSION='1.0.0';
+/* ---- About & Update Notes (GitHub + Embedded First-Run) ---- */
+const APP_VERSION='1.1.0';
 const REPO_URL='https://github.com/santhanam-15/yoink';
 const RELEASES_API='https://api.github.com/repos/santhanam-15/yoink/releases/latest';
-const VERSION_MD_URL='https://raw.githubusercontent.com/santhanam-15/yoink/main/version.md';
+const VERSION_MD_URL=`https://raw.githubusercontent.com/santhanam-15/yoink/main/updatenotes/${APP_VERSION}.md`;
+const EMBEDDED_RELEASE_NOTES=`# Yoink v1.1.0
+
+## What's New
+- **Browser Extension Integration**: Added local bridge (\`127.0.0.1:47123\`), **Settings → Extension** tab with a 5-step setup tutorial, and YouTube extension (logo-only hover buttons, player button, Shorts, Playlists, 3-dot menu, and in-browser Quality Dialog).
+- **Smart Mode by Default**: Smart Mode is now enabled by default with a hover info tooltip and a direct **Preferences →** link next to Codec.
+- **Link Input Modes**: Choose **One-click fetch (Paste Link)** (default) or **Textbar + Fetch** in **Settings → General**. Manual mode fetches one link at a time and disables Paste/Fetch while fetching.
+- **Smart Network Mode**: Disabled by default (**Settings → Network**) with an explanation of how automatic thread throttling works.
+- **First-Run & Live Update Notes**: Shows embedded \`v1.1.0\` notes on first launch and displays \`version.md\` changes once whenever updated on GitHub.`;
 let cachedUpdateInfo=null;
 
 function cmpVer(a,b){
@@ -848,7 +1004,7 @@ function renderMd(md){
   return html;
 }
 async function fetchUpdateInfo(){
-  let latestVer='',releaseUrl=REPO_URL+'/releases/latest',notesMd='';
+  let latestVer='',releaseUrl=REPO_URL+'/releases/latest',notesMd='',rawVersionMd='';
   try{
     const r=await fetch(RELEASES_API,{cache:'no-store'});
     if(r.ok){const j=await r.json();latestVer=j.tag_name||j.name||'';if(j.html_url)releaseUrl=j.html_url;if(j.body)notesMd=j.body}
@@ -857,21 +1013,25 @@ async function fetchUpdateInfo(){
     const r=await fetch(VERSION_MD_URL+'?t='+Date.now(),{cache:'no-store'});
     if(r.ok){
       const txt=await r.text();
-      if(txt.trim())notesMd=txt;
+      if(txt.trim()){rawVersionMd=txt.trim();notesMd=rawVersionMd}
       if(!latestVer){const m=txt.match(/\bv?(\d+\.\d+\.\d+)\b/);if(m)latestVer='v'+m[1]}
     }
   }catch{}
   const hasNew=!!(latestVer&&cmpVer(latestVer,APP_VERSION)>0);
-  cachedUpdateInfo={latestVer:latestVer||('v'+APP_VERSION),notesMd:notesMd||'No update notes found in version.md.',releaseUrl,hasNew};
+  cachedUpdateInfo={latestVer:latestVer||('v'+APP_VERSION),notesMd:notesMd||EMBEDDED_RELEASE_NOTES,rawVersionMd,releaseUrl,hasNew};
   return cachedUpdateInfo;
 }
 function openUpdateDialog(info,markSeen){
-  $('#updTitle').textContent=info.hasNew?`New Update Available (${info.latestVer})`:'Update Notes';
+  $('#updTitle').textContent=info.hasNew?`New Update Available (${info.latestVer})`:`Yoink v${APP_VERSION} — Release Notes`;
   $('#updVer').textContent=`Current version: v${APP_VERSION} · Latest: ${info.latestVer}`;
   $('#updBody').innerHTML=renderMd(info.notesMd);
   $('#updDl').hidden=!info.hasNew;
   $('#updDl').onclick=()=>openExternal(info.releaseUrl);
-  if(markSeen&&info.latestVer){S.seenUpdateVer=info.latestVer;save()}
+  if(markSeen){
+    if(info.latestVer)S.seenUpdateVer=info.latestVer;
+    if(info.rawVersionMd)S.seenVersionMd=info.rawVersionMd;
+    save();
+  }
   show('updM');
 }
 $('#abRepo').onclick=()=>openExternal(REPO_URL);
@@ -888,12 +1048,23 @@ $('#abNotes').onclick=async()=>{
   $('#abStatus').textContent=info.hasNew?`Update available: ${info.latestVer}`:`Up to date (v${APP_VERSION})`;
   openUpdateDialog(info,false);
 };
-setTimeout(async()=>{
+if(S.seenEmbeddedVer!==APP_VERSION){
+  S.seenEmbeddedVer=APP_VERSION;
+  save();
+  openUpdateDialog({latestVer:'v'+APP_VERSION,notesMd:EMBEDDED_RELEASE_NOTES,rawVersionMd:'',releaseUrl:REPO_URL+'/releases/latest',hasNew:false},false);
+}
+async function checkForUpdateChanges(){
   if(S.autoUpd===false)return;
   const info=await fetchUpdateInfo();
-  if(info.hasNew&&S.seenUpdateVer!==info.latestVer){
+  const mdChanged=!!(info.rawVersionMd&&info.rawVersionMd!==S.seenVersionMd&&info.rawVersionMd!==EMBEDDED_RELEASE_NOTES.trim());
+  const verChanged=!!(info.hasNew&&S.seenUpdateVer!==info.latestVer);
+  if(mdChanged||verChanged){
     openUpdateDialog(info,true);
   }
+}
+setTimeout(()=>{
+  checkForUpdateChanges();
+  setInterval(checkForUpdateChanges,10*60*1000);
 },60000);
 </script>
 </body>

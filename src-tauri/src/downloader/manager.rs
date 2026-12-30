@@ -28,10 +28,33 @@ enum ControlSignal {
     Cancel,
 }
 
-fn is_network_error(err: &str) -> bool {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RetryKind {
+    SubtitleError,
+    RateLimited,
+    ForbiddenOrClient,
+    Network,
+}
+
+fn classify_retry_error(err: &str) -> Option<RetryKind> {
     let low = err.to_lowercase();
-    low.contains("unable to download")
-        || low.contains("urlopen error")
+    if low.contains("unable to download video subtitles")
+        || (low.contains("subtitles") && low.contains("http error"))
+    {
+        return Some(RetryKind::SubtitleError);
+    }
+    if low.contains("http error 429") || low.contains("too many requests") {
+        return Some(RetryKind::RateLimited);
+    }
+    if low.contains("http error 403")
+        || low.contains("forbidden")
+        || low.contains("sign in to confirm")
+        || low.contains("nsig")
+        || low.contains("unable to download")
+    {
+        return Some(RetryKind::ForbiddenOrClient);
+    }
+    if low.contains("urlopen error")
         || low.contains("getaddrinfo")
         || low.contains("name or service not known")
         || low.contains("nodename nor servname")
@@ -41,9 +64,22 @@ fn is_network_error(err: &str) -> bool {
         || low.contains("connection refused")
         || low.contains("network is unreachable")
         || low.contains("http error 5")
-        || low.contains("http error 429")
         || low.contains("tls")
         || low.contains("ssl")
+    {
+        return Some(RetryKind::Network);
+    }
+    None
+}
+
+async fn check_internet_reachable() -> bool {
+    tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        tokio::net::TcpStream::connect("www.youtube.com:443"),
+    )
+    .await
+    .map(|res| res.is_ok())
+    .unwrap_or(false)
 }
 
 fn move_temp_outputs(temp_dir: &Path, save_dir: &Path, primary_file: Option<&str>) -> Option<String> {
@@ -396,104 +432,117 @@ impl DownloadManager {
                 .to_string_lossy()
                 .to_string();
 
-            let mut args: Vec<String> = vec![
-                "--no-playlist".into(),
-                "--newline".into(),
-                "--progress".into(),
-                "--color".into(),
-                "never".into(),
-                "--continue".into(),
-                "--no-warnings".into(),
-                "--no-check-certificates".into(),
-                "--retries".into(),
-                "3".into(),
-                "--fragment-retries".into(),
-                "3".into(),
-                "--retry-sleep".into(),
-                "2".into(),
-                "--extractor-retries".into(),
-                "2".into(),
-                "--paths".into(),
-                format!("temp:{}", temp_dir.to_string_lossy()),
-                "--progress-template".into(),
-                "download:FLUX_PROG|%(progress._percent_str)s|%(progress.speed)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s".into(),
-                "--print".into(),
-                "before_dl:FLUX_META|%(height)s|%(abr)s".into(),
-                "--print".into(),
-                "after_move:FLUX_FILE|%(filepath)s".into(),
-                "-o".into(),
-                output_template,
-            ];
-
-            let sub_only_skip = job.media_mode == "subtitles" && job.subtitle_mode != "embed";
-            if !sub_only_skip {
-                args.push("-f".into());
-                let fid = if job.media_mode == "subtitles" && (job.format_id.is_empty() || job.format_id == "best") {
-                    "bv*+ba/b/wv*+ba/w".to_string()
-                } else {
-                    job.format_id.clone()
-                };
-                args.push(fid);
-            }
-
-            let ffmpeg_bin = locate_ffmpeg();
-            let has_ffmpeg = Path::new(&ffmpeg_bin).is_file() || ffmpeg_bin == "ffmpeg";
-            if Path::new(&ffmpeg_bin).is_file() {
-                args.push("--ffmpeg-location".into());
-                args.push(ffmpeg_bin);
-            }
-
-            if sub_only_skip {
-                args.push("--skip-download".into());
-            } else if job.media_mode == "audio" {
-                args.push("-x".into());
-                if !job.format_ext.is_empty() {
-                    args.push("--audio-format".into());
-                    args.push(job.format_ext.to_lowercase());
-                }
-                if has_ffmpeg && !matches!(job.format_ext.to_lowercase().as_str(), "wav" | "aiff") {
-                    args.push("--embed-thumbnail".into());
-                }
-            } else {
-                let merge_ext = if job.media_mode == "subtitles" {
-                    "mp4".to_string()
-                } else {
-                    job.format_ext.to_lowercase()
-                };
-                if !merge_ext.is_empty() {
-                    args.push("--merge-output-format".into());
-                    args.push(merge_ext.clone());
-                }
-                if has_ffmpeg && matches!(merge_ext.as_str(), "mp4" | "mkv" | "m4v" | "mov") {
-                    args.push("--embed-thumbnail".into());
-                }
-            }
-
-            if let Some(rate) = rate_arg {
-                args.push("--limit-rate".into());
-                args.push(rate);
-            }
-
-            args.extend(build_ytdlp_subtitle_args(
-                &job.subtitle_mode,
-                job.subtitles_enabled,
-                &job.subtitle_language,
-                &job.subtitle_type,
-            ));
-
-            args.push(job.url.clone());
-
-            let mut cmd = Command::new(&ytdlp_bin);
-            apply_no_window_tokio(&mut cmd);
-            cmd.args(&args)
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
-
             let job_id = job.id.clone();
             let mut attempt: u8 = 0;
-            const MAX_RETRIES: u8 = 10;
+            const MAX_RETRIES: u8 = 5;
+            let mut force_ipv4 = false;
+            let mut alt_client = false;
+            let mut skip_subs_on_retry = false;
 
             'retry_loop: loop {
+                let mut args: Vec<String> = vec![
+                    "--no-playlist".into(),
+                    "--newline".into(),
+                    "--progress".into(),
+                    "--color".into(),
+                    "never".into(),
+                    "--continue".into(),
+                    "--no-warnings".into(),
+                    "--no-check-certificates".into(),
+                    "--retries".into(),
+                    "5".into(),
+                    "--fragment-retries".into(),
+                    "10".into(),
+                    "--retry-sleep".into(),
+                    "fragment:exp=1:16".into(),
+                    "--extractor-retries".into(),
+                    "3".into(),
+                    "--socket-timeout".into(),
+                    "20".into(),
+                    "--paths".into(),
+                    format!("temp:{}", temp_dir.to_string_lossy()),
+                    "--progress-template".into(),
+                    "download:FLUX_PROG|%(progress._percent_str)s|%(progress.speed)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s".into(),
+                    "--print".into(),
+                    "before_dl:FLUX_META|%(height)s|%(abr)s".into(),
+                    "--print".into(),
+                    "after_move:FLUX_FILE|%(filepath)s".into(),
+                    "-o".into(),
+                    output_template.clone(),
+                ];
+
+                if force_ipv4 {
+                    args.push("--force-ipv4".into());
+                }
+                if alt_client {
+                    args.push("--extractor-args".into());
+                    args.push("youtube:player_client=android_vr,tv".into());
+                }
+
+                let sub_only_skip = job.media_mode == "subtitles" && job.subtitle_mode != "embed";
+                if !sub_only_skip {
+                    args.push("-f".into());
+                    let fid = if alt_client {
+                        "bv*+ba/b/wv*+ba/w".to_string()
+                    } else if job.media_mode == "subtitles"
+                        && (job.format_id.is_empty() || job.format_id == "best")
+                    {
+                        "bv*+ba/b/wv*+ba/w".to_string()
+                    } else {
+                        job.format_id.clone()
+                    };
+                    args.push(fid);
+                }
+
+                let ffmpeg_bin = locate_ffmpeg();
+                let has_ffmpeg = Path::new(&ffmpeg_bin).is_file() || ffmpeg_bin == "ffmpeg";
+                if Path::new(&ffmpeg_bin).is_file() {
+                    args.push("--ffmpeg-location".into());
+                    args.push(ffmpeg_bin);
+                }
+
+                if sub_only_skip {
+                    args.push("--skip-download".into());
+                } else if job.media_mode == "audio" {
+                    args.push("-x".into());
+                    if !job.format_ext.is_empty() {
+                        args.push("--audio-format".into());
+                        args.push(job.format_ext.to_lowercase());
+                    }
+                    if has_ffmpeg && !matches!(job.format_ext.to_lowercase().as_str(), "wav" | "aiff") {
+                        args.push("--embed-thumbnail".into());
+                    }
+                } else {
+                    let merge_ext = if job.media_mode == "subtitles" {
+                        "mp4".to_string()
+                    } else {
+                        job.format_ext.to_lowercase()
+                    };
+                    if !merge_ext.is_empty() {
+                        args.push("--merge-output-format".into());
+                        args.push(merge_ext.clone());
+                    }
+                    if has_ffmpeg && matches!(merge_ext.as_str(), "mp4" | "mkv" | "m4v" | "mov") {
+                        args.push("--embed-thumbnail".into());
+                    }
+                }
+
+                if let Some(ref rate) = rate_arg {
+                    args.push("--limit-rate".into());
+                    args.push(rate.clone());
+                }
+
+                if !skip_subs_on_retry {
+                    args.extend(build_ytdlp_subtitle_args(
+                        &job.subtitle_mode,
+                        job.subtitles_enabled,
+                        &job.subtitle_language,
+                        &job.subtitle_type,
+                    ));
+                }
+
+                args.push(job.url.clone());
+
                 job.status = JobStatus::Downloading;
                 job.error_message = None;
                 let _ = job_store::update_job(&db, &job);
@@ -540,11 +589,18 @@ impl DownloadManager {
                     if let Some(err) = stderr {
                         let mut lines = BufReader::new(err).lines();
                         while let Ok(Some(line)) = lines.next_line().await {
-                            if !line.trim().is_empty() {
-                                if line.contains("There are no subtitles") || line.contains("Unable to download video subtitles") {
+                            let trimmed = line.trim();
+                            if !trimmed.is_empty() {
+                                if trimmed.contains("There are no subtitles")
+                                    || trimmed.contains("Unable to download video subtitles")
+                                {
                                     *sub_skipped_clone.lock().await = true;
                                 }
-                                *last_stderr_clone.lock().await = line;
+                                let mut guard = last_stderr_clone.lock().await;
+                                // Prefer explicit ERROR lines over trailing warnings
+                                if trimmed.starts_with("ERROR:") || !guard.starts_with("ERROR:") {
+                                    *guard = trimmed.to_string();
+                                }
                             }
                         }
                     }
@@ -558,6 +614,13 @@ impl DownloadManager {
                         let mut stage: u8 = if job_prog.media_mode == "audio" { 1 } else { 0 };
                         let mut dest_count: u8 = 0;
                         let mut prev_raw: f64 = 0.0;
+                        let mut stage0_total: u64 = 0;
+                        let mut stage1_total: u64 = 0;
+                        let is_multi_stream = job_prog.media_mode != "audio"
+                            && !sub_only_skip
+                            && (job_prog.format_id.contains('+')
+                                || job_prog.format_id.contains("best")
+                                || job_prog.format_id.is_empty());
                         while let Ok(Some(line)) = lines.next_line().await {
                             if let Some(meta) = line.strip_prefix("FLUX_META|") {
                                 let parts: Vec<&str> = meta.split('|').collect();
@@ -594,10 +657,8 @@ impl DownloadManager {
                                     stage = 1;
                                 }
                                 prev_raw = upd.percent;
-                                let weighted = if job_prog.media_mode == "audio" {
+                                let weighted = if job_prog.media_mode == "audio" || !is_multi_stream {
                                     upd.percent * 0.98
-                                } else if sub_only_skip {
-                                    upd.percent
                                 } else {
                                     match stage {
                                         0 => upd.percent * 0.90,
@@ -618,7 +679,15 @@ impl DownloadManager {
                                         }
                                     })
                                 }) {
-                                    job_prog.estimated_size = Some(tot);
+                                    if stage == 0 {
+                                        stage0_total = stage0_total.max(tot);
+                                    } else if stage == 1 {
+                                        stage1_total = stage1_total.max(tot);
+                                    }
+                                    let combined = stage0_total.saturating_add(stage1_total);
+                                    if combined > 0 {
+                                        job_prog.estimated_size = Some(combined);
+                                    }
                                 }
                                 if last_db.elapsed() >= std::time::Duration::from_millis(500) {
                                     let _ = job_store::update_job(&db_prog, &job_prog);
@@ -676,7 +745,7 @@ impl DownloadManager {
                             let size = meta.map(|m| m.len()).unwrap_or(0);
                             let hash = compute_file_sha256(Path::new(&path_str)).ok();
 
-                            if job.subtitles_enabled && was_sub_skipped {
+                            if job.subtitles_enabled && (was_sub_skipped || skip_subs_on_retry) {
                                 job.subtitles_enabled = false;
                                 emit(&app, names::DOWNLOAD_SUBTITLE_SKIPPED, serde_json::json!({ "id": job.id, "title": job.title }));
                             }
@@ -699,6 +768,12 @@ impl DownloadManager {
                                 completed_at: Utc::now().to_rfc3339(),
                             };
                             let _ = lib_store::insert_library_entry(&db, &entry);
+                            crate::integrations::browser::record_completed_download(
+                                &job.id,
+                                &job.title,
+                                &job.format_ext,
+                                job.output_path.as_deref().unwrap_or(""),
+                            );
                             emit(&app, names::DOWNLOAD_COMPLETED, job);
                         } else {
                             job.status = JobStatus::Failed;
@@ -715,51 +790,99 @@ impl DownloadManager {
                     }
                     Ok(Ok(status)) => {
                         let err_detail = last_stderr.lock().await.clone();
-                        if is_network_error(&err_detail) && attempt < MAX_RETRIES {
-                            attempt += 1;
-                            job.speed_bytes_per_sec = 0;
-                            job.error_message = Some(format!("Network error — retrying ({attempt}/{MAX_RETRIES})"));
-                            let _ = job_store::update_job(&db, &job);
-                            for sec in (1..=30).rev() {
-                                emit(
-                                    &app,
-                                    names::DOWNLOAD_RETRY_STATUS,
-                                    serde_json::json!({
-                                        "id": job.id,
-                                        "attempt": attempt,
-                                        "max_attempts": MAX_RETRIES,
-                                        "seconds_left": sec,
-                                    }),
-                                );
-                                tokio::select! {
-                                    _ = tokio::time::sleep(std::time::Duration::from_secs(1)) => {}
-                                    sig = &mut rx => {
-                                        match sig {
-                                            Ok(ControlSignal::Pause) => {
-                                                job.status = JobStatus::Paused;
-                                                let _ = job_store::update_job(&db, &job);
-                                                emit(&app, names::DOWNLOAD_PAUSED, job);
-                                            }
-                                            _ => {
-                                                job.status = JobStatus::Cancelled;
-                                                let _ = job_store::update_job(&db, &job);
-                                                emit(&app, names::DOWNLOAD_CANCELLED, job);
-                                                cleanup_job_temp_dir(&temp_dir);
-                                            }
+                        if let Some(kind) = classify_retry_error(&err_detail) {
+                            if attempt < MAX_RETRIES {
+                                attempt += 1;
+                                let (reason, wait_secs): (&str, u64) = match kind {
+                                    RetryKind::SubtitleError => {
+                                        skip_subs_on_retry = true;
+                                        ("Subtitle fetch failed — retrying video without subtitles", 2)
+                                    }
+                                    RetryKind::RateLimited => {
+                                        force_ipv4 = true;
+                                        let delay = match attempt {
+                                            1 => 30,
+                                            2 => 45,
+                                            _ => 60,
+                                        };
+                                        ("YouTube rate-limit (429)", delay)
+                                    }
+                                    RetryKind::ForbiddenOrClient => {
+                                        if attempt == 1 {
+                                            force_ipv4 = true;
+                                        } else {
+                                            force_ipv4 = true;
+                                            alt_client = true;
                                         }
-                                        break 'retry_loop;
+                                        let delay = match attempt {
+                                            1 => 5,
+                                            2 => 15,
+                                            3 => 30,
+                                            _ => 45,
+                                        };
+                                        ("Stream blocked/expired — switching client", delay)
+                                    }
+                                    RetryKind::Network => {
+                                        let online = check_internet_reachable().await;
+                                        let delay = match attempt {
+                                            1 => 5,
+                                            2 => 15,
+                                            3 => 30,
+                                            _ => 45,
+                                        };
+                                        if online {
+                                            ("Transient connection drop", delay)
+                                        } else {
+                                            ("Connection issue", delay)
+                                        }
+                                    }
+                                };
+
+                                job.speed_bytes_per_sec = 0;
+                                job.error_message = Some(format!("{reason} — retrying ({attempt}/{MAX_RETRIES})"));
+                                let _ = job_store::update_job(&db, &job);
+                                for sec in (1..=wait_secs).rev() {
+                                    emit(
+                                        &app,
+                                        names::DOWNLOAD_RETRY_STATUS,
+                                        serde_json::json!({
+                                            "id": job.id,
+                                            "attempt": attempt,
+                                            "max_attempts": MAX_RETRIES,
+                                            "seconds_left": sec,
+                                            "reason": reason,
+                                        }),
+                                    );
+                                    tokio::select! {
+                                        _ = tokio::time::sleep(std::time::Duration::from_secs(1)) => {}
+                                        sig = &mut rx => {
+                                            match sig {
+                                                Ok(ControlSignal::Pause) => {
+                                                    job.status = JobStatus::Paused;
+                                                    let _ = job_store::update_job(&db, &job);
+                                                    emit(&app, names::DOWNLOAD_PAUSED, job);
+                                                }
+                                                _ => {
+                                                    job.status = JobStatus::Cancelled;
+                                                    let _ = job_store::update_job(&db, &job);
+                                                    emit(&app, names::DOWNLOAD_CANCELLED, job);
+                                                    cleanup_job_temp_dir(&temp_dir);
+                                                }
+                                            }
+                                            break 'retry_loop;
+                                        }
                                     }
                                 }
+                                continue 'retry_loop;
                             }
-                            continue 'retry_loop;
                         }
-                        cleanup_job_temp_dir(&temp_dir);
+                        // Keep .part files in temp_dir so manual Retry resumes via --continue
                         job.status = JobStatus::Failed;
                         job.speed_bytes_per_sec = 0;
-                        job.error_message = Some(if attempt >= MAX_RETRIES {
-                            format!("Failed after {MAX_RETRIES} retry attempts (network unavailable).")
-                        } else if err_detail.is_empty() {
+                        job.error_message = Some(if err_detail.is_empty() {
                             format!("yt-dlp exited with status {status}")
+                        } else if attempt >= MAX_RETRIES {
+                            format!("Failed after {MAX_RETRIES} attempts: {err_detail}")
                         } else {
                             err_detail
                         });
@@ -768,7 +891,6 @@ impl DownloadManager {
                         break 'retry_loop;
                     }
                     Ok(Err(e)) => {
-                        cleanup_job_temp_dir(&temp_dir);
                         job.status = JobStatus::Failed;
                         job.speed_bytes_per_sec = 0;
                         job.error_message = Some(format!("Process wait error: {e}"));
@@ -827,7 +949,6 @@ impl DownloadManager {
         let mut job = job_store::get_job(&self.db, job_id)?
             .ok_or_else(|| FluxError::NotFound(format!("Job {job_id} not found")))?;
         job.status = JobStatus::Queued;
-        job.progress = 0.0;
         job.error_message = None;
         job_store::update_job(&self.db, &job)?;
         emit(app, names::DOWNLOAD_QUEUED, job.clone());
@@ -846,5 +967,34 @@ impl DownloadManager {
         job_store::delete_job(&self.db, job_id)?;
         emit(app, names::DOWNLOAD_REMOVED, serde_json::json!({ "id": job_id }));
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_ytdlp_errors_into_specific_retry_strategies() {
+        assert_eq!(
+            classify_retry_error("ERROR: Unable to download video subtitles for en: HTTP Error 429"),
+            Some(RetryKind::SubtitleError)
+        );
+        assert_eq!(
+            classify_retry_error("ERROR: unable to download webpage: HTTP Error 429: Too Many Requests"),
+            Some(RetryKind::RateLimited)
+        );
+        assert_eq!(
+            classify_retry_error("ERROR: unable to download video data: HTTP Error 403: Forbidden"),
+            Some(RetryKind::ForbiddenOrClient)
+        );
+        assert_eq!(
+            classify_retry_error("ERROR: [youtube] xyz: Connection reset by peer"),
+            Some(RetryKind::Network)
+        );
+        assert_eq!(
+            classify_retry_error("ERROR: Video unavailable. This video is private"),
+            None
+        );
     }
 }

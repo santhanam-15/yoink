@@ -1,6 +1,6 @@
 [package]
 name = "yoink"
-version = "1.0.0"
+version = "1.1.0"
 description = "Yoink — Fast Windows YouTube & media video downloader"
 authors = ["Santhana Pandi"]
 license = "MIT"
@@ -19,7 +19,7 @@ tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["full"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "net", "time", "sync"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", features = ["serde"] }
@@ -28,3 +28,10 @@ thiserror = "2"
 sha2 = "0.10"
 arboard = "3"
 async-trait = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

@@ -39,17 +39,6 @@ pub fn locate_ffmpeg() -> String {
     "ffmpeg".to_string()
 }
 
-pub fn locate_ffprobe() -> Option<String> {
-    let ffmpeg = locate_ffmpeg();
-    if let Some(parent) = PathBuf::from(&ffmpeg).parent() {
-        let probe = parent.join("ffprobe.exe");
-        if probe.is_file() {
-            return Some(probe.to_string_lossy().to_string());
-        }
-    }
-    None
-}
-
 pub async fn check_ffmpeg_health() -> EngineInfo {
     let bin = locate_ffmpeg();
     let mut cmd = Command::new(&bin);

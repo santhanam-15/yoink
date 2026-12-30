@@ -79,7 +79,8 @@ pub fn sanitize_filename(name: &str) -> String {
 }
 
 pub fn normalize_windows_path(path: &Path) -> String {
-    path.to_string_lossy().replace('/', "\\")
+    let s = path.to_string_lossy().replace('/', "\\");
+    s.strip_prefix(r"\\?\").unwrap_or(&s).to_string()
 }
 
 #[cfg(windows)]

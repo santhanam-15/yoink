@@ -5,6 +5,20 @@ use crate::core::events::{emit, names};
 use crate::core::models::{FormatCollection, MediaMetadata, SubtitleTrack};
 use crate::core::state::AppState;
 
+const METADATA_CACHE_TTL_SECS: i64 = 600;
+
+pub async fn fetch_metadata_cached(
+    state: &AppState,
+    url: &str,
+) -> Result<MediaMetadata, FluxError> {
+    if let Ok(Some(cached)) = state.db.get_cached_metadata(url, METADATA_CACHE_TTL_SECS) {
+        return Ok(cached);
+    }
+    let meta = state.extractor.inspect_media(url).await?;
+    let _ = state.db.set_cached_metadata(url, &meta);
+    Ok(meta)
+}
+
 #[tauri::command]
 pub async fn inspect_media(
     app: AppHandle,
@@ -12,7 +26,7 @@ pub async fn inspect_media(
     url: String,
 ) -> Result<MediaMetadata, FluxError> {
     emit(&app, names::METADATA_STARTED, serde_json::json!({ "url": url }));
-    match state.extractor.inspect_media(&url).await {
+    match fetch_metadata_cached(&state, &url).await {
         Ok(meta) => {
             emit(&app, names::METADATA_COMPLETED, meta.clone());
             Ok(meta)
@@ -29,7 +43,7 @@ pub async fn get_available_formats(
     state: State<'_, AppState>,
     url: String,
 ) -> Result<FormatCollection, FluxError> {
-    let meta = state.extractor.inspect_media(&url).await?;
+    let meta = fetch_metadata_cached(&state, &url).await?;
     Ok(FormatCollection {
         video_formats: meta.video_formats,
         audio_formats: meta.audio_formats,
@@ -41,6 +55,6 @@ pub async fn get_subtitles(
     state: State<'_, AppState>,
     url: String,
 ) -> Result<Vec<SubtitleTrack>, FluxError> {
-    let meta = state.extractor.inspect_media(&url).await?;
+    let meta = fetch_metadata_cached(&state, &url).await?;
     Ok(meta.subtitles)
 }

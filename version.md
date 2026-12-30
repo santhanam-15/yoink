@@ -1,10 +1,8 @@
-# Yoink v1.0.0
+# Yoink v1.1.0
 
 ## What's New
-- Rebranded from Flux to **Yoink — Video Downloader** (`v1.0.0`) with new logo and dark/light theme.
-- **Parallel Fetching**: Up to 10 links can be fetched concurrently in the queue with live status.
-- **Playlist Folders & Resume**: Playlists save into `<Playlist Name>/` and skip already-downloaded videos.
-- **Smart Network Mode & Retry**: Automatically throttles parallel threads on low speeds and retries 10 times every 30 seconds on network loss.
-- **Clipboard Auto-Download**: Copied YouTube links auto-download with Smart Mode settings when clipboard watching is enabled.
-- **System Tray & Temp Cleanup**: Background tray icon (`Open` / `Exit`), per-video `.flux_temp` cleanup, and full process/temp cleanup on exit.
-- **About & Update Notes**: Checks GitHub Releases & `version.md` 1 minute after launch.
+- **Browser Extension Integration**: Added local bridge (`127.0.0.1:47123`), **Settings → Extension** tab with a 5-step setup tutorial, and YouTube extension (logo-only hover buttons, player button, Shorts, Playlists, 3-dot menu, and in-browser Quality Dialog).
+- **Smart Mode by Default**: Smart Mode is now enabled by default with a hover info tooltip (`ⓘ`) and a direct **More defaults →** link to **Settings → Preferences** next to Codec.
+- **Link Input Modes**: Choose **One-click fetch (Paste Link)** (default) or **Textbar + Fetch** in **Settings → General**. Manual mode now fetches one link at a time and disables Paste/Fetch while fetching.
+- **Smart Network Mode**: Disabled by default (`Settings → Network`) with an explanation of how automatic thread throttling works.
+- **First-Run & Live Update Notes**: Shows embedded `v1.1.0` notes on first launch and automatically displays `version.md` changes once whenever updated on GitHub.

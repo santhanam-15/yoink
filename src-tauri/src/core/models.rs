@@ -250,7 +250,7 @@ pub struct AppSettings {
     pub auto_start: bool,
     #[serde(default = "default_true")]
     pub auto_update: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub smart_network_mode: bool,
     #[serde(default = "default_fade_seconds")]
     pub notification_fade_seconds: u8,
@@ -281,7 +281,7 @@ impl Default for AppSettings {
             run_in_background: true,
             auto_start: false,
             auto_update: true,
-            smart_network_mode: true,
+            smart_network_mode: false,
             notification_fade_seconds: 5,
             remove_after_download: false,
             enabled_video_formats: VIDEO_OUTPUT_TARGETS.iter().map(|s| s.to_string()).collect(),

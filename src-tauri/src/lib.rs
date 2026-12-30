@@ -31,6 +31,20 @@ async fn open_external_url(url: String) -> Result<(), FluxError> {
     Ok(())
 }
 
+#[tauri::command]
+fn set_extension_smart_mode(enabled: bool) {
+    crate::integrations::browser::set_smart_mode_flag(enabled);
+}
+
+#[tauri::command]
+fn get_extension_bridge_status() -> serde_json::Value {
+    serde_json::json!({
+        "bridge_addr": crate::integrations::browser::BRIDGE_ADDR,
+        "connected": crate::integrations::browser::is_browser_extension_connected(),
+        "smart_mode": crate::integrations::browser::get_smart_mode_flag(),
+    })
+}
+
 fn perform_full_shutdown(app: &tauri::AppHandle) {
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -64,6 +78,7 @@ pub fn run() {
 
             state.downloads.spawn_scheduler(app.handle().clone());
             state.clipboard.spawn(app.handle().clone());
+            crate::integrations::browser::spawn_bridge(app.handle().clone());
 
             app.manage(state);
 
@@ -128,6 +143,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_external_url,
+            set_extension_smart_mode,
+            get_extension_bridge_status,
             commands::metadata::inspect_media,
             commands::metadata::get_available_formats,
             commands::metadata::get_subtitles,

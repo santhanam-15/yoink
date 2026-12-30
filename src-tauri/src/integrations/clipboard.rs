@@ -26,21 +26,32 @@ impl ClipboardMonitor {
         let enabled = self.enabled.clone();
         tauri::async_runtime::spawn(async move {
             let mut last_seen = String::new();
+            let mut clipboard: Option<arboard::Clipboard> = None;
             loop {
                 tokio::time::sleep(Duration::from_millis(1200)).await;
-                if !enabled.load(Ordering::SeqCst) {
+                if !enabled.load(Ordering::Relaxed) {
+                    clipboard = None;
                     continue;
                 }
-                if let Ok(mut cb) = arboard::Clipboard::new() {
-                    if let Ok(text) = cb.get_text() {
-                        let trimmed = text.trim().to_string();
-                        if trimmed != last_seen && validate_http_url(&trimmed).is_ok() {
-                            last_seen = trimmed.clone();
-                            emit(
-                                &app,
-                                names::CLIPBOARD_URL_DETECTED,
-                                serde_json::json!({ "url": trimmed }),
-                            );
+                if clipboard.is_none() {
+                    clipboard = arboard::Clipboard::new().ok();
+                }
+                if let Some(cb) = clipboard.as_mut() {
+                    match cb.get_text() {
+                        Ok(text) => {
+                            let trimmed = text.trim().to_string();
+                            if trimmed != last_seen && validate_http_url(&trimmed).is_ok() {
+                                last_seen = trimmed.clone();
+                                emit(
+                                    &app,
+                                    names::CLIPBOARD_URL_DETECTED,
+                                    serde_json::json!({ "url": trimmed }),
+                                );
+                            }
+                        }
+                        Err(_) => {
+                            // Reset handle if the clipboard lock/session became stale
+                            clipboard = None;
                         }
                     }
                 }

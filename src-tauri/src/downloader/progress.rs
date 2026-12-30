@@ -32,7 +32,7 @@ pub fn parse_progress_line(line: &str) -> Option<ProgressUpdate> {
         Ok(v) if v.is_finite() => v.clamp(0.0, 100.0),
         _ => match (downloaded_bytes, total_bytes) {
             (Some(dl), Some(tot)) if tot > 0 => ((dl as f64 / tot as f64) * 100.0).clamp(0.0, 100.0),
-            _ => 0.0,
+            _ => return None,
         },
     };
 
@@ -75,6 +75,7 @@ mod tests {
     fn ignores_non_progress_lines() {
         assert!(parse_progress_line("[download] Destination: out.mp4").is_none());
         assert!(parse_progress_line("FLUX_PROG|only_one").is_none());
+        assert!(parse_progress_line("FLUX_PROG|NA|NA|NA|NA|NA").is_none());
     }
 }
 
